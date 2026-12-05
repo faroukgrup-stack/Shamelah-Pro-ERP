@@ -18,6 +18,12 @@
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link rel="stylesheet" href="css/index.css">
+    <style>
+      .sp-entry{display:flex;gap:6px;margin:0 0 12px;background:rgba(255,255,255,.04);padding:4px;border-radius:14px;border:1px solid rgba(232,185,92,.22)}
+      .sp-entry-btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 6px;border-radius:10px;border:0;background:transparent;color:#cbd5e1;font:600 .8rem/1.2 system-ui,sans-serif;cursor:pointer}
+      .sp-entry-btn.on{background:linear-gradient(135deg,#b48554,#e8b95c);color:#1b1206;box-shadow:0 3px 10px rgba(232,185,92,.25)}
+      @media(max-width:420px){.sp-entry-btn{font-size:.7rem;padding:8px 2px}}
+    </style>
     <style>.login-icon .sp-logo{max-width:220px;width:70%;height:auto;display:block;margin:0 auto}.header-title .sp-logo-mark{vertical-align:middle;border-radius:8px}#openErpBtn{text-decoration:none;display:inline-flex;align-items:center;gap:.35rem}</style>
     <style>html.fg-loading body{visibility:hidden}</style>
     <script>(function(){var l=localStorage.getItem("appLanguage")||"ar";var L=[];try{L=JSON.parse(localStorage.getItem("fg_langs")||"[]")||[]}catch(e){}var x=L.filter(function(o){return o.code===l})[0];document.documentElement.lang=l;document.documentElement.dir=x?x.dir:(l==="ar"?"rtl":"ltr");setTimeout(function(){document.documentElement.classList.remove("fg-loading")},4000);})();</script>
@@ -42,6 +48,11 @@
                         <option value="tr">Türkçe</option>
                     </select>
                 </div>
+            </div>
+            <div class="sp-entry" id="spEntry" role="tablist" aria-label="نوع الدخول">
+                <button type="button" class="sp-entry-btn on" data-entry="owner"><i class="fas fa-user-shield"></i> صاحب الحساب</button>
+                <button type="button" class="sp-entry-btn" data-entry="employee"><i class="fas fa-id-badge"></i> موظف</button>
+                <button type="button" class="sp-entry-btn" data-entry="driver"><i class="fas fa-truck-fast"></i> سائق</button>
             </div>
             <input type="text" id="usernameInput" class="login-input" autocomplete="username" autocapitalize="none" spellcheck="false" data-i18n-placeholder="emailPlaceholder" placeholder="اسم المستخدم أو البريد الإلكتروني">
             <div class="password-wrapper">
@@ -261,5 +272,16 @@
     <script src="js/fg-config.js"></script>
     <script src="js/i18n.js" defer></script>
     <script src="js/app.js" defer></script>
+<script>
+(function(){
+  try{
+    var saved=localStorage.getItem('sp_entry')||'owner';
+    var box=document.getElementById('spEntry'); if(!box) return;
+    function paint(){ box.querySelectorAll('[data-entry]').forEach(function(b){ b.classList.toggle('on', b.dataset.entry===saved); }); }
+    box.querySelectorAll('[data-entry]').forEach(function(b){ b.onclick=function(){ saved=b.dataset.entry; localStorage.setItem('sp_entry',saved); paint(); }; });
+    paint();
+  }catch(e){}
+})();
+</script>
 </body>
 </html>

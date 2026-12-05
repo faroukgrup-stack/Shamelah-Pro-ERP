@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="assets/icons/favicon.ico" sizes="any">
+<script src="js/sp/theme.js"></script>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="vendor/fa/css/all.min.css">
+<link rel="stylesheet" href="css/shamelah.css">
+<title>إدارة المنصة — Shamelah Pro ERP</title>
+<style>
+  .ad-wrap{max-width:1280px;margin:0 auto;padding:18px 16px 50px;position:relative;z-index:1}
+  .ad-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .ad-top img{height:60px}
+  .gate{max-width:420px;margin:12vh auto}
+  .modal-f{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="glow-bg" aria-hidden="true"><span></span><span></span></div>
+<div class="ad-wrap">
+  <div class="ad-top">
+    <img class="th-l" src="assets/brand/logo-full-sm.png" alt="Shamelah Pro ERP"><img class="th-d" src="assets/brand/logo-full-dark-sm.png" alt="Shamelah Pro ERP">
+    <h2 style="margin:0">إدارة المنصة</h2>
+    <span style="flex:1"></span>
+    <span id="langP"></span>
+    <button class="icon-btn" type="button" onclick="SPTheme.toggle()" title="الوضع الصباحي / المسائي"><i class="fas fa-circle-half-stroke"></i></button>
+    <button class="btn" id="outBtn" type="button" style="display:none"><i class="fas fa-right-from-bracket"></i>خروج</button>
+  </div>
+
+  <form class="card gate" id="gate">
+    <h3><i class="fas fa-key"></i> مفتاح الإدارة</h3>
+    <p class="muted" style="font-size:.86rem">أدخل قيمة ADMIN_SECRET_KEY المحفوظة في أسرار Supabase. يُحفظ المفتاح لهذه الجلسة فقط.</p>
+    <input class="in ltr" id="akey" type="password" autocomplete="off" required>
+    <div class="alert bad mt" id="gErr" style="display:none"><i class="fas fa-triangle-exclamation"></i><span></span></div>
+    <button class="btn pri mt" type="submit"><i class="fas fa-unlock"></i>دخول</button>
+  </form>
+
+  <div id="main" style="display:none">
+    <div class="kpis" id="kpis"></div>
+    <div class="row mb">
+      <div class="seg" id="tabs"><button type="button" data-t="req" class="on">طلبات الاشتراك</button><button type="button" data-t="comp">الشركات</button></div>
+      <span class="sp"></span>
+      <select class="in" id="stF" style="width:auto" data-nosearch><option value="pending">قيد المراجعة</option><option value="">كل الحالات</option><option value="approved">مقبول</option><option value="rejected">مرفوض</option></select>
+      <div class="search"><i class="fas fa-magnifying-glass"></i><input class="in" id="q" placeholder="بحث بالاسم أو البريد أو رقم العملية"></div>
+      <button class="btn" type="button" id="reload" title="تحديث"><i class="fas fa-rotate"></i></button>
+      <button class="btn pri" type="button" id="newBtn"><i class="fas fa-building-circle-check"></i>إنشاء حساب شركة</button>
+    </div>
+    <div class="card" style="padding:0"><div class="tbl-wrap" style="border:0"><table class="tbl" id="tbl"></table></div></div>
+  </div>
+</div>
+<div class="toasts" id="toasts"></div>
+<script src="js/fg-config.js"></script>
+<script src="js/sp/config.js"></script>
+<script src="js/sp/i18n-en.js"></script>
+<script src="js/sp/i18n-tr.js"></script>
+<script src="js/sp/i18n.js"></script>
+<script src="js/sp/currencies.js"></script>
+<script>
+(function () {
+  const C = window.SP_CONFIG || {}; const $ = (id) => document.getElementById(id); const T = (s) => (window.t ? t(s) : s);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const norm = (s) => String(s || '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+  const d = (v) => (v ? String(v).slice(0, 10) : '—');
+  let KEY = sessionStorage.getItem('sp_admin_key') || ''; let data = { requests: [], companies: [], price: 499 }; let tab = 'req';
+  $('langP').innerHTML = SPI18n.picker();
+  const toast = (m, bad) => { const el = document.createElement('div'); el.className = 'toast ' + (bad ? 'bad' : 'ok'); el.innerHTML = `<i class="fas ${bad ? 'fa-triangle-exclamation' : 'fa-circle-check'}"></i><span>${esc(T(m))}</span>`; $('toasts').appendChild(el); setTimeout(() => el.remove(), 4200); };
+  const call = async (fn, body) => {
+    const r = await fetch(C.FUNCTIONS_URL + '/platform', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: C.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + C.SUPABASE_ANON_KEY, 'x-admin-key': KEY }, body: JSON.stringify(Object.assign({ fn }, body || {})) });
+    let j = {}; try { j = await r.json(); } catch (e) {} if (!r.ok || j.error) { const e = new Error(j.error || 'HTTP ' + r.status); e.status = r.status; throw e; } return j;
+  };
+  const modal = (title, body, onOk, okTxt) => {
+    const ov = document.createElement('div'); ov.className = 'ov';
+    ov.innerHTML = `<div class="modal"><div class="modal-h"><h3><i class="fas fa-pen-to-square"></i>${esc(T(title))}</h3><button class="icon-btn" data-x type="button"><i class="fas fa-xmark"></i></button></div><div class="modal-b">${body}</div><div class="modal-f"><button class="btn" data-x type="button">إلغاء</button><button class="btn pri" data-ok type="button"><i class="fas fa-check"></i>${esc(T(okTxt || 'تأكيد'))}</button></div></div>`;
+    document.body.appendChild(ov); ov.querySelectorAll('[data-x]').forEach((b) => (b.onclick = () => ov.remove()));
+    ov.querySelector('[data-ok]').onclick = async (e) => { const b = e.currentTarget; b.disabled = true; try { await onOk(ov); ov.remove(); } catch (er) { toast(er.message, 1); } finally { b.disabled = false; } };
+    return ov;
+  };
+  const load = async () => {
+    try { data = await call('admin_list'); sessionStorage.setItem('sp_admin_key', KEY); $('gate').style.display = 'none'; $('main').style.display = ''; $('outBtn').style.display = ''; render(); }
+    catch (e) { if (e.status === 403) { sessionStorage.removeItem('sp_admin_key'); $('gate').style.display = ''; $('main').style.display = 'none'; const g = $('gErr'); g.style.display = 'flex'; g.querySelector('span').textContent = T(e.message); } else toast(e.message, 1); }
+  };
+  const ST = { pending: ['b-warn', 'قيد المراجعة'], approved: ['b-ok', 'مقبول'], rejected: ['b-bad', 'مرفوض'], active: ['b-ok', 'نشط'], frozen: ['b-bad', 'مجمّد'], expired: ['b-mute', 'منتهي'] };
+  const badge = (s) => { const x = ST[s] || ['b-mute', s || '—']; return `<span class="badge ${x[0]}">${esc(T(x[1]))}</span>`; };
+  const compStatus = (c) => (c.subscription_status === 'frozen' ? 'frozen' : c.subscription_ends && new Date(c.subscription_ends) < new Date() ? 'expired' : 'active');
+  function render() {
+    const R = data.requests, Cs = data.companies; const pend = R.filter((r) => r.status === 'pending').length;
+    const act = Cs.filter((c) => compStatus(c) === 'active').length; const soon = Cs.filter((c) => c.subscription_ends && compStatus(c) === 'active' && (new Date(c.subscription_ends) - new Date()) / 864e5 < 30).length;
+    const rev = R.filter((r) => r.status === 'approved').reduce((s, r) => s + (+r.amount || 0), 0);
+    $('kpis').innerHTML = [['fa-inbox', 'طلبات قيد المراجعة', pend, pend ? 'warn' : ''], ['fa-building', 'الشركات النشطة', act, 'ok'], ['fa-hourglass-half', 'تنتهي خلال 30 يوماً', soon, soon ? 'warn' : ''], ['fa-sack-dollar', 'إيرادات الاشتراكات', '$' + rev.toLocaleString('en-US'), ''], ['fa-tag', 'سعر الباقة السنوية', '$' + data.price, '']]
+      .map(([i, l, v, c]) => `<div class="kpi ${c}"><div class="k-t"><i class="fas ${i}"></i>${esc(T(l))}</div><div class="k-v" data-nt>${esc(v)}</div></div>`).join('');
+    $('stF').style.display = tab === 'req' ? '' : 'none';
+    const q = norm($('q').value.trim());
+    if (tab === 'req') {
+      const st = $('stF').value; const rows = R.filter((r) => (!st || r.status === st) && (!q || norm([r.company_name, r.email, r.username, r.full_name, r.phone, r.tx_id, r.slug].join(' ')).includes(q)));
+      $('tbl').innerHTML = `<thead><tr><th>التاريخ</th><th>النوع</th><th>الشركة</th><th>المالك</th><th>البريد / المستخدم</th><th>الجوال</th><th>رقم العملية</th><th class="n">المبلغ</th><th>المصدر</th><th>الحالة</th><th></th></tr></thead><tbody>` +
+        (rows.map((r) => `<tr><td data-nt>${d(r.created_at)}</td><td>${r.kind === 'renew' ? T('تجديد') : T('جديد')}</td><td data-nt><b>${esc(r.company_name)}</b><div class="faint ltr" style="font-size:.75rem">${esc(r.slug || '')}</div></td><td data-nt>${esc(r.full_name)}</td><td data-nt class="ltr">${esc(r.email)}<div class="faint">${esc(r.username || '')}</div></td><td data-nt class="ltr">${esc(r.phone || '')}</td><td data-nt class="ltr">${esc(r.tx_id || '')}</td><td class="n" data-nt>$${+r.amount || 0}</td><td>${r.source === 'gateway' ? T('بوابة الدفع') : r.source === 'admin' ? T('الإدارة') : T('يدوي')}</td><td>${badge(r.status)}${r.processed_note ? `<div class="faint" data-nt style="font-size:.74rem">${esc(r.processed_note)}</div>` : ''}</td><td class="act">${r.status === 'pending' ? `<button class="btn sm pri" data-a="approve" data-id="${r.id}"><i class="fas fa-check"></i>قبول</button><button class="btn sm bad" data-a="reject" data-id="${r.id}"><i class="fas fa-xmark"></i>رفض</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="11" class="faint" style="text-align:center;padding:24px">لا توجد طلبات</td></tr>`) + '</tbody>';
+    } else {
+      const rows = Cs.filter((c) => !q || norm([c.name, c.email, c.slug, c.custom_domain, c.phone].join(' ')).includes(q));
+      $('tbl').innerHTML = `<thead><tr><th>الشركة</th><th>البريد</th><th>الجوال</th><th class="n">المستخدمون</th><th>تاريخ الإنشاء</th><th>ينتهي في</th><th>الحالة</th><th></th></tr></thead><tbody>` +
+        (rows.map((c) => { const s = compStatus(c); return `<tr><td data-nt><b>${esc(c.name)}</b><div class="faint ltr" style="font-size:.75rem"><a href="store.html?c=${encodeURIComponent(c.slug)}" target="_blank">${esc(c.slug)}</a>${c.custom_domain ? ` <span class="badge" title="${T('نطاق خاص')}"><i class="fas fa-globe"></i> ${esc(c.custom_domain)}</span>` : ''}</div></td><td data-nt class="ltr">${esc(c.email || '')}</td><td data-nt class="ltr">${esc(c.phone || '')}</td><td class="n" data-nt>${c.users}</td><td data-nt>${d(c.created_at)}</td><td data-nt>${d(c.subscription_ends)}</td><td>${badge(s)}</td><td class="act"><button class="btn sm" data-a="extend" data-id="${c.id}"><i class="fas fa-calendar-plus"></i>تمديد</button><button class="btn sm" data-a="freeze" data-id="${c.id}" data-f="${s === 'frozen' ? 0 : 1}"><i class="fas ${s === 'frozen' ? 'fa-play' : 'fa-snowflake'}"></i>${s === 'frozen' ? T('تفعيل') : T('تجميد')}</button><button class="btn sm" data-a="reset" data-id="${c.id}"><i class="fas fa-key"></i>كلمة مرور المالك</button></td></tr>`; }).join('') || `<tr><td colspan="8" class="faint" style="text-align:center;padding:24px">لا توجد شركات</td></tr>`) + '</tbody>';
+    }
+  }
+  const fld = (id, label, type, val, extra) => `<div class="fld ${extra || ''}"><label for="${id}">${esc(T(label))}</label><input class="in ${type === 'text' ? '' : 'ltr'}" id="${id}" type="${type === 'ltr' ? 'text' : type}" value="${esc(val == null ? '' : val)}"></div>`;
+  $('tbl').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-a]'); if (!b) return; const id = b.dataset.id, a = b.dataset.a;
+    if (a === 'approve') modal('قبول الطلب وتفعيل الحساب', `<div class="form">${fld('m_months', 'مدة الاشتراك بالأشهر', 'number', 12)}${fld('m_note', 'ملاحظة', 'text', '')}</div>`, async (ov) => { await call('admin_approve', { id, months: +ov.querySelector('#m_months').value || 12, note: ov.querySelector('#m_note').value }); toast('تم قبول الطلب وتفعيل الحساب'); load(); }, 'قبول');
+    if (a === 'reject') modal('رفض الطلب', `<div class="form">${fld('m_note', 'سبب الرفض', 'text', '', 'full')}</div>`, async (ov) => { await call('admin_reject', { id, note: ov.querySelector('#m_note').value }); toast('تم رفض الطلب'); load(); }, 'رفض');
+    if (a === 'extend') { const c = data.companies.find((x) => x.id === id); modal('تمديد الاشتراك', `<p class="muted">${esc(T('ينتهي حالياً في'))} <b data-nt>${d(c && c.subscription_ends)}</b></p><div class="form">${fld('m_months', 'إضافة أشهر', 'number', 12)}${fld('m_ends', 'أو تاريخ انتهاء محدد', 'date', '')}</div>`, async (ov) => { const ends = ov.querySelector('#m_ends').value; await call('admin_extend', ends ? { company_id: id, ends } : { company_id: id, months: +ov.querySelector('#m_months').value || 12 }); toast('تم تمديد الاشتراك'); load(); }, 'تمديد'); }
+    if (a === 'freeze') { const f = b.dataset.f === '1'; modal(f ? 'تجميد الشركة' : 'إعادة تفعيل الشركة', `<p>${esc(T(f ? 'سيتم منع جميع مستخدمي الشركة من الدخول حتى إعادة التفعيل. البيانات تبقى محفوظة.' : 'سيتمكن مستخدمو الشركة من الدخول مجدداً.'))}</p>`, async () => { await call('admin_freeze', { company_id: id, frozen: f }); toast('تم الحفظ'); load(); }); }
+    if (a === 'reset') modal('تعيين كلمة مرور المالك', `<div class="form">${fld('m_pw', 'كلمة المرور الجديدة', 'text', '', 'full')}</div>`, async (ov) => { await call('admin_reset_owner', { company_id: id, password: ov.querySelector('#m_pw').value }); toast('تم تعيين كلمة المرور'); });
+  });
+  $('newBtn').onclick = () => modal('إنشاء حساب شركة جاهز', `<div class="form">${fld('n_company_name', 'اسم الشركة *', 'text', '', 'full')}<div class="fld"><label for="n_activity">${T('نشاط الشركة')}</label><select class="in" id="n_activity" data-nosearch><option value="retail">تجارة تجزئة / ماركت</option><option value="grocery">بقالة</option><option value="wholesale">جملة وتوزيع</option><option value="warehouse">مستودعات وخدمات لوجستية</option><option value="electronics">إلكترونيات</option><option value="pharmacy">صيدلية / مستلزمات طبية</option><option value="fashion">ملابس وأزياء</option><option value="building">مواد بناء</option><option value="services">خدمات</option><option value="other">أخرى</option></select></div>${fld('n_full_name', 'اسم المالك *', 'text', '')}${fld('n_email', 'البريد الإلكتروني *', 'email', '')}${fld('n_username', 'اسم المستخدم', 'ltr', '')}${fld('n_password', 'كلمة المرور *', 'ltr', '')}${fld('n_phone', 'الجوال', 'tel', '')}<div class="fld"><label for="n_currency">${T('العملة')}</label><input class="in" id="n_curQ" placeholder="${T('ابحث عن العملة')}" autocomplete="off" style="margin-bottom:6px"><select class="in" id="n_currency" data-nosearch>${SPCur.optionsHtml('ر.س')}</select></div>${fld('n_vat', 'ضريبة القيمة المضافة %', 'number', 15)}${fld('n_months', 'مدة الاشتراك بالأشهر', 'number', 12)}</div>`, async (ov) => {
+    const g = (k) => ov.querySelector('#n_' + k).value.trim();
+    if (g('password').length < 6) throw new Error(T('كلمة المرور 6 أحرف على الأقل'));
+    await call('admin_create', { company_name: g('company_name'), full_name: g('full_name'), email: g('email').toLowerCase(), username: g('username').toLowerCase(), password: g('password'), phone: g('phone'), currency: g('currency'), vat: +g('vat') || 0, months: +g('months') || 12, activity: g('activity') || 'retail' });
+    toast('تم إنشاء حساب الشركة'); tab = 'comp'; document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x.dataset.t === 'comp')); load();
+  }, 'إنشاء'); SPCur.attachFilter('n_currency', 'n_curQ');
+  document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => { tab = b.dataset.t; document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x === b)); render(); }));
+  $('q').oninput = render; $('stF').onchange = render; $('reload').onclick = load;
+  $('outBtn').onclick = () => { sessionStorage.removeItem('sp_admin_key'); KEY = ''; location.reload(); };
+  $('gate').onsubmit = (e) => { e.preventDefault(); KEY = $('akey').value.trim(); load(); };
+  SPI18n.start(); if (KEY) load();
+})();
+</script>
+</body>
+</html>
