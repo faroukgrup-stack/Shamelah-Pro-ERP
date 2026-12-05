@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="tr" dir="ltr" data-guide-lang="tr">
+<head>
+    <meta charset="UTF-8">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"/>
+<link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png"/>
+<link rel="shortcut icon" href="favicon.ico"/>
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png"/>
+<link rel="manifest" href="manifest.json"/>
+<meta name="theme-color" content="#000000"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black"/>
+<meta name="apple-mobile-web-app-title" content="الشاملة برو"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>Kullanıcı Kılavuzu – Shamelah Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="css/pages/guidetr.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Geri dön butonu -->
+        <a href="index.html" class="back-btn"><i class="fas fa-arrow-left"></i> Ana Sayfaya Dön</a>
+
+        <!-- Başlık -->
+        <header>
+            <h1><i class="fas fa-book-open"></i> Kapsamlı Kullanıcı Kılavuzu</h1>
+            <p>Shamelah Pro tam kullanım kılavuzu: önce tüm program bölümleri, ardından tüm araçlar</p>
+        </header>
+        <div class="guide-intro"><i class="fas fa-circle-info"></i> <span>Kılavuz program bölümleriyle (kurulum, kullanıcılar ve yetkiler, satış, stok, satın alma, teslimat, muhasebe, İK, yedekleme) başlar, ardından araçlar gelir. Her araç sırasıyla açıklanır: ne olduğu ve ne zaman kullanılacağı, kısaltmaların anlamı, alan alan doldurma adımları, formüller ve sonuçların nasıl okunacağı. Herhangi bir araçta: açıklamasını görmek için faresi bir alanın üzerine getirin, sonucu doğrudan alana eklemek için yan hesap makinesini kullanın ve doldurma adımlarını sormak için robota tıklayın.</span></div>
+
+        <!-- Arama -->
+        <div class="search-wrapper">
+            <i class="fas fa-search"></i>
+            <input type="text" id="searchInput" placeholder="Bölüm, araç veya yetkiler, bordro, WACC gibi bir terimle arayın ..." autofocus>
+        </div>
+
+        <!-- Sonuç yok mesajı -->
+        <div id="noResults" class="no-results">
+            <i class="fas fa-exclamation-circle"></i> Aramayla eşleşen araç bulunamadı
+        </div>
+
+        <!-- Araç listesi -->
+        <div class="guide-actions"><button type="button" id="expandAll" class="ga-btn"></button><button type="button" id="collapseAll" class="ga-btn"></button></div>
+        <div class="tools-grid" id="toolsContainer"></div>
+
+        <!-- Footer -->
+        <footer>© 2026 <span>SHAMELAH PRO</span> · Tüm hakları saklıdır</footer>
+    </div>
+
+    <script src="js/pages/guide-render.js" defer></script>
+</body>
+</html>
