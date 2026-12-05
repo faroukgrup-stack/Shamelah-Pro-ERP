@@ -23,31 +23,88 @@
       return SP.head('الشحنات والتوصيل', 'truck-fast', `<button class="btn pri" onclick="SP.scanShipment()"><i class="fas fa-qrcode"></i>${t(d0 ? 'مسح QR للتسليم' : 'مسح شحنة أو طلب')}</button>${d0 ? `<a class="btn" href="driver.html"><i class="fas fa-mobile-screen"></i>${t('وضع الجوال')}</a>` : SP.canWrite('deliveries') ? `<button class="btn" onclick="SP.newDelivery()"><i class="fas fa-plus"></i>${t('شحنة جديدة')}</button>` : ''}`) +
         UI.kpis(kp) + `<div class="row mb">${UI.seg([['active', 'النشطة'], ['all', 'السجل']], st.f, "SP.set('shipments',{f:'$'})")}${st.f === 'all' ? SP.rangePicker('shipments', st) : ''}</div>
         <div class="export-area">${st.f === 'active' ? (ds.length ? ds.map(card).join('') : UI.empty(d0 ? 'لا توجد شحنات مخصصة لك حالياً' : 'لا توجد شحنات نشطة', 'mascot-hero')) :
-          `<div class="card">${UI.table([{ t: 'الشحنة', f: (d) => `<span class="mono">${esc(d.no)}</span>` }, { t: 'التاريخ', f: (d) => U.fdate(d.date) }, { t: 'السائق', f: (d) => esc(L.nm('drivers', d.driver_id)) }, { t: 'العملاء', n: 1, f: (d) => L.dItems(d).length }, { t: 'محمّل', n: 1, f: (d) => U.int(L.dTotals(d).loaded) }, { t: 'مسلّم', n: 1, f: (d) => U.int(L.dTotals(d).delivered) }, { t: 'مرتجع', n: 1, f: (d) => U.int(L.dTotals(d).returned) }, { t: 'المحصّل', n: 1, f: (d) => U.n(L.dTotals(d).collected), sum: 1, sv: (d) => L.dTotals(d).collected }, { t: 'الحالة', f: (d) => UI.st(d.status) }], ds, { click: (d) => `SP.viewDelivery('${d.id}')`, title: t('سجل الشحنات') })}</div>`}</div>`;
+          `<div class="card">${UI.table([{ t: 'الشحنة', f: (d) => `<span class="mono">${esc(d.no)}</span>` }, { t: 'التاريخ', f: (d) => U.fdate(d.date) }, { t: 'السائق', f: (d) => esc(L.nm('drivers', d.driver_id)) }, { t: 'العملاء', n: 1, f: (d) => L.dItems(d).length }, { t: 'محمّل', n: 1, f: (d) => U.int(L.dTotals(d).loaded) }, { t: 'مسلّم', n: 1, f: (d) => U.int(L.dTotals(d).delivered) }, { t: 'مرتجع', n: 1, f: (d) => U.int(L.dTotals(d).returned) }, { t: 'المكان الآن', f: (d) => `<span class="badge b-${L.shipWhere(d).k === 'returned' ? 'bad' : L.shipWhere(d).k === 'vehicle' ? 'warn' : L.shipWhere(d).k === 'delivered' ? 'ok' : 'info'}">${esc(t(L.shipWhere(d).t))}</span>` }, { t: 'المحصّل', n: 1, f: (d) => U.n(L.dTotals(d).collected), sum: 1, sv: (d) => L.dTotals(d).collected }, { t: 'الحالة', f: (d) => UI.st(d.status) }], ds, { click: (d) => `SP.viewDelivery('${d.id}')`, title: t('سجل الشحنات') })}</div>`}</div>`;
     } });
 
-  SP.viewDelivery = (id) => {
-    const d = DB.get('deliveries', id); if (!d) return; const its = L.dItems(d); const x = L.dTotals(d); const drv = DB.get('drivers', d.driver_id);
-    const isDrv = L.role() === 'driver'; const mgr = SP.isMgr() || L.role() === 'accountant';
-    const btns = [{ t: 'إغلاق' }, { t: 'بيان التحميل', icon: 'print', fn: () => SP.printManifest(id) }];
-    if (d.status === 'loaded' && (isDrv || mgr)) btns.push({ t: 'بدء الرحلة', cls: 'pri', icon: 'play', fn: async () => { await L.startTrip(DB.get('deliveries', id)); UI.toast('بدأت الرحلة — تم إشعار العملاء'); } });
-    if (['completed', 'partial', 'out'].includes(d.status) && mgr && its.every((i) => i.status !== 'loaded' && i.status !== 'pending')) btns.push({ t: 'إغلاق الشحنة واستلام النقد', cls: 'ok', icon: 'lock', fn: () => SP.closeShipment(id) });
-    UI.modal({ title: t('شحنة') + ' ' + d.no, icon: 'truck-fast', size: 'xl', buttons: btns,
-      body: `<div class="g g2"><div><div class="list-item"><i class="fas fa-id-card gold"></i><b style="flex:1" data-nt>${esc(drv ? drv.name : '')}</b><span class="ltr">${esc(drv ? drv.phone : '')}</span></div><div class="list-item"><i class="fas fa-truck gold"></i><b style="flex:1">${esc(L.nm('vehicles', d.vehicle_id, 'plate'))}</b>${UI.st(d.status)}</div>
-        <div class="kpis mt" style="grid-template-columns:repeat(2,1fr)">${UI.kpis([{ t: 'محمّل', v: U.int(x.loaded) + ' / ' + U.int(x.qty) }, { t: 'مسلّم', v: U.int(x.delivered), tone: 'ok' }, { t: 'مرتجع', v: U.int(x.returned), tone: x.returned ? 'bad' : '' }, { t: 'محصّل نقداً', v: U.money(x.collected) }]).replace(/^<div class="kpis">|<\/div>$/g, '')}</div></div>
-        <div style="text-align:center"><div class="qrbox">${UI.qrSvg(d.code, 160)}<b class="mono">${esc(d.code)}</b><span style="font-size:.78rem">${t('يُمسح عند التحميل في السيارة')}</span></div></div></div>
-        <h4 class="mt">${t('محطات التسليم')}</h4><div class="timeline">${its.map((it) => { const o = DB.get('sales_orders', it.order_id) || {}; const tot = U.sum(it.lines, (l) => l.qty * l.price);
-          const can = (isDrv || mgr) && d.status === 'out' && ['loaded', 'pending', 'assigned'].includes(it.status);
-          return `<div class="list-item" style="align-items:flex-start"><span class="avatar">${it.seq}</span><div style="flex:1"><b data-nt>${esc(L.custName(o))}</b> <span class="mono faint">${esc(o.no || '')}</span> ${UI.st(it.status)}<div class="faint" style="font-size:.8rem">${esc(o.address || '')} ${o.phone ? '· <span class="ltr">' + esc(o.phone) + '</span>' : ''}</div>
-          <div style="font-size:.8rem">${it.lines.map((l) => `${esc(l.name)} × ${l.qty}${l.delivered != null && it.status !== 'loaded' ? ` (${t('سُلّم')} ${l.delivered}${l.returned ? ' / ' + t('رجع') + ' ' + l.returned : ''})` : ''}`).join('، ')}</div>
-          ${it.delivered_at ? `<div class="faint" style="font-size:.76rem"><i class="far fa-clock"></i> ${U.fdt(it.delivered_at)} ${it.receiver_name ? '· ' + t('المستلم') + ': ' + esc(it.receiver_name) : ''} ${it.lat ? `· <a href="https://maps.google.com/?q=${it.lat},${it.lng}" target="_blank" rel="noopener"><i class="fas fa-location-dot"></i> ${t('الموقع')}</a>` : ''} ${it.reason ? '· ' + esc(it.reason) : ''}</div>` : ''}
-          ${it.proof_photo || it.signature ? `<div class="row mt">${it.proof_photo ? `<img src="${esc(it.proof_photo)}" class="photo-prev" alt="">` : ''}${it.signature ? `<img src="${esc(it.signature)}" class="photo-prev" style="background:#fff" alt="">` : ''}</div>` : ''}</div>
-          <div class="col" style="align-items:flex-end;gap:6px"><b class="num">${U.n(tot)}</b>${o.payment_status ? UI.st(o.payment_status === 'partial' ? 'partial' : o.payment_status) : ''}${can ? `<button class="btn sm pri" onclick="SP.deliverStop('${it.id}')"><i class="fas fa-hand-holding-box"></i>${t('تسليم')}</button>` : ''}${o.address ? `<a class="btn xs" target="_blank" rel="noopener" href="https://maps.google.com/?q=${encodeURIComponent((o.address || '') + ' ' + (o.city || ''))}"><i class="fas fa-map-location-dot"></i></a>` : ''}</div></div>`; }).join('')}</div>` });
+  // خط زمني موحد للشحنة: مستودع ← سيارة ← استلام السائق ← طريق ← تسليم/إرجاع
+  const shipSteps = (d) => [
+    { t: 'تحضير في المستودع', i: 'warehouse', at: d.date, on: true },
+    { t: 'تحميل في سيارة السائق', i: 'truck-ramp-box', at: d.loaded_at, on: !!d.loaded_at || ['loaded', 'out', 'partial', 'completed', 'closed', 'returned'].includes(d.status) },
+    { t: 'استلام السائق للشحنة', i: 'hand-holding', at: d.received_by_driver_at || d.started_at, on: !!d.started_at },
+    { t: 'في الطريق للعملاء', i: 'truck-fast', at: d.started_at, on: ['out', 'partial', 'completed', 'closed', 'returned'].includes(d.status) },
+    { t: d.status === 'returned' ? 'إرجاع كامل للمستودع' : 'تسليم وإغلاق', i: d.status === 'returned' ? 'rotate-left' : 'circle-check', at: d.completed_at, on: ['completed', 'closed', 'returned'].includes(d.status) }
+  ];
+  const shipBody = (d) => {
+    const its = L.dItems(d), x = L.dTotals(d), drv = DB.get('drivers', d.driver_id);
+    const wh = L.shipWhere(d); const isDrv = L.role() === 'driver'; const mgr = SP.isMgr() || L.role() === 'accountant';
+    const canDeliver = d.status === 'out' && (isDrv || mgr);
+    return `<div class="g g2"><div><div class="alert ${wh.k === 'returned' ? 'bad' : wh.k === 'vehicle' ? 'warn' : wh.k === 'delivered' ? 'ok' : 'info'}"><i class="fas fa-${wh.i}"></i><b style="flex:1">${esc(t(wh.t))}</b>${UI.st(d.status)}</div>
+      <div class="list-item"><i class="fas fa-id-card gold"></i><b style="flex:1" data-nt>${esc(drv ? drv.name : '—')}</b><span class="ltr">${esc(drv ? drv.phone : '')}</span></div>
+      <div class="list-item"><i class="fas fa-truck gold"></i><b style="flex:1">${esc(L.nm('vehicles', d.vehicle_id, 'plate'))}</b><span class="faint">${esc(L.nm('warehouses', d.warehouse_id))}</span></div>
+      ${drv && !drv.user_id ? `<div class="alert warn"><i class="fas fa-user-slash"></i><span>${t('السائق غير مرتبط بحساب دخول — لن تظهر الشحنة في تطبيقه حتى يتم الربط من شاشة السائقين')}</span></div>` : ''}
+      <div class="kpis mt" style="grid-template-columns:repeat(2,1fr)">${UI.kpis([{ t: 'محمّل', i: 'boxes-stacked', v: U.int(x.loaded) + ' / ' + U.int(x.qty) }, { t: 'مسلّم', i: 'circle-check', v: U.int(x.delivered), tone: 'ok' }, { t: 'مرتجع', i: 'rotate-left', v: U.int(x.returned), tone: x.returned ? 'bad' : '' }, { t: 'محصّل نقداً', i: 'wallet', v: U.money(x.collected) }]).replace(/^<div class="kpis">/, '<div class="kpis" style="grid-template-columns:repeat(2,1fr)">').replace(/<\/div>$/, '')}</div></div>
+      <div style="text-align:center"><div class="qrbox">${UI.qrSvg(d.code, 160)}<b class="mono">${esc(d.code)}</b><span style="font-size:.78rem">${t('نفس الرمز يُستخدم في التحضير والتحميل والتسليم والتنقلات')}</span></div></div></div>
+      <div class="mt">${shipSteps(d).map((s) => `<div class="list-item" style="opacity:${s.on ? 1 : .45}"><i class="fas fa-${s.on ? 'circle-check' : 'circle'} ${s.on ? 'ok' : 'faint'}"></i><b style="flex:1">${esc(t(s.t))}</b><span class="faint" style="font-size:.78rem">${s.at ? U.fdt(s.at) : ''}</span></div>`).join('')}</div>
+      ${d.return_reason ? `<div class="alert bad mt"><i class="fas fa-rotate-left"></i><span>${esc(t('سبب الإرجاع'))}: ${esc(d.return_reason)}</span></div>` : ''}
+      <h4 class="mt">${t('محطات التسليم')}</h4><div class="timeline">${its.map((it) => { const o = DB.get('sales_orders', it.order_id) || {}; const tot = U.sum(it.lines, (l) => l.qty * l.price);
+        const can = canDeliver && ['loaded', 'pending', 'assigned'].includes(it.status);
+        return `<div class="list-item" style="align-items:flex-start"><span class="avatar">${it.seq}</span><div style="flex:1"><b data-nt>${esc(L.custName(o))}</b> <span class="mono faint">${esc(o.no || '')}</span> ${UI.st(it.status)}<div class="faint" style="font-size:.8rem">${esc(o.address || '')} ${o.phone ? '· <span class="ltr">' + esc(o.phone) + '</span>' : ''}</div>
+        <div style="font-size:.8rem">${it.lines.map((l) => `${esc(l.name)} × ${l.qty}${it.status !== 'loaded' && it.status !== 'pending' && it.status !== 'assigned' ? ` (${t('سُلّم')} ${+l.delivered || 0}${l.returned ? ' / ' + t('رجع') + ' ' + l.returned : ''})` : ''}`).join('، ')}</div>
+        ${it.delivered_at ? `<div class="faint" style="font-size:.76rem"><i class="far fa-clock"></i> ${U.fdt(it.delivered_at)} ${it.receiver_name ? '· ' + t('المستلم') + ': ' + esc(it.receiver_name) : ''} ${it.lat ? `· <a href="https://maps.google.com/?q=${it.lat},${it.lng}" target="_blank" rel="noopener"><i class="fas fa-location-dot"></i> ${t('الموقع')}</a>` : ''} ${it.reason ? '· ' + esc(it.reason) : ''}</div>` : ''}
+        ${it.proof_photo || it.signature ? `<div class="row mt">${it.proof_photo ? `<img src="${esc(it.proof_photo)}" class="photo-prev" alt="">` : ''}${it.signature ? `<img src="${esc(it.signature)}" class="photo-prev" style="background:#fff" alt="">` : ''}</div>` : ''}</div>
+        <div class="col" style="align-items:flex-end;gap:6px"><b class="num">${U.n(tot)}</b>${o.payment_status ? UI.st(o.payment_status === 'partial' ? 'partial' : o.payment_status) : ''}${can ? `<button class="btn sm pri" onclick="SP.deliverStop('${it.id}')"><i class="fas fa-hand-holding-box"></i>${t('تسليم')}</button>` : ''}${o.address ? `<a class="btn xs" target="_blank" rel="noopener" href="https://maps.google.com/?q=${encodeURIComponent((o.address || '') + ' ' + (o.city || ''))}"><i class="fas fa-map-location-dot"></i></a>` : ''}</div></div>`; }).join('')}</div>`;
+  };
+  // بطاقة موحدة: تُفتح بنفس الشكل من أي مسح (شحنة أو طلب أو فاتورة)
+  SP.shipmentCard = (x) => {
+    let d = null, ord = null;
+    if (typeof x === 'string') {
+      const byId = DB.get('deliveries', x);
+      if (byId) d = byId;
+      else { const r = L.resolveScan(x); d = r.delivery; ord = r.order; if (r.kind === 'product') { UI.toast(t('صنف') + ': ' + L.nm('products', r.product.id)); return; } }
+    }
+    else d = x;
+    if (!d) { if (ord) { SP.viewOrder(ord.id); return; } UI.toast(t('لا توجد شحنة مرتبطة بهذا الرمز')); return; }
+    const mgr = SP.isMgr() || L.role() === 'accountant'; const isDrv = L.role() === 'driver'; const whRole = ['warehouse', 'branch_manager'].includes(L.role());
+    const me = L.myDriver(); const mine = !!(me && d.driver_id === me.id);
+    const btns = [{ t: 'إغلاق' }, { t: 'QR للطباعة', icon: 'qrcode', fn: () => UI.qrModal(d.code, t('شحنة') + ' ' + d.no, t('يُمسح في كل مراحل الشحنة')) }, { t: 'بيان التحميل', icon: 'print', fn: () => SP.printManifest(d.id) }];
+    if (d.status === 'loaded' && mine) btns.push({ t: 'استلمت الشحنة — بدء الرحلة', cls: 'pri', icon: 'hand-holding', fn: () => SP.shipStart(d.id) });
+    else if (d.status === 'loaded' && mgr) btns.push({ t: 'تأكيد استلام السائق', cls: 'pri', icon: 'hand-holding', fn: () => SP.shipStart(d.id, true) });
+    if (['preparing'].includes(d.status) && (whRole || mgr)) btns.push({ t: 'تحميل بالمسح', icon: 'qrcode', fn: () => SP.loadDelivery(d.id) });
+    if (['completed', 'partial', 'out'].includes(d.status) && mgr && L.dItems(d).every((i) => !['loaded', 'pending', 'assigned'].includes(i.status))) btns.push({ t: 'إغلاق واستلام النقد', cls: 'ok', icon: 'lock', fn: () => SP.closeShipment(d.id) });
+    if (!['completed', 'closed', 'returned', 'cancelled'].includes(d.status) && (mgr || whRole || isDrv)) btns.push({ t: 'إرجاع للمستودع', cls: 'bad', icon: 'rotate-left', fn: () => SP.returnShipment(d.id) });
+    UI.modal({ title: t('شحنة') + ' ' + d.no, icon: 'truck-fast', size: 'xl', buttons: btns, body: shipBody(d) });
+  };
+  SP.viewDelivery = (id) => { const d = DB.get('deliveries', id); if (d) SP.shipmentCard(d); };
+  // استلام السائق: لا تصبح «في الطريق» إلا بتأكيد السائق، والمدير يؤكد نيابةً عنه صراحةً
+  SP.shipStart = async (id, byManager) => {
+    const d = DB.get('deliveries', id); if (!d) return;
+    if (byManager) { if (!(await UI.confirm(t('تأكيد استلام السائق للشحنة نيابةً عنه؟ سيتم تسجيل أن المدير أكّد الاستلام.')))) return; }
+    else if (!(await UI.confirm(t('تأكيد استلام البضاعة وبدء الرحلة؟ ستظهر الشحنة «في الطريق» لدى الجميع.')))) return;
+    try { await L.startTrip(DB.get('deliveries', id), { byManager: !!byManager }); UI.toast(t('تم استلام الشحنة — بدأت الرحلة')); SP.shipmentCard(DB.get('deliveries', id)); }
+    catch (e) { UI.toast(e.message, 'bad'); }
+  };
+  // إرجاع الشحنة بالكامل للمستودع مع خيار إلغاء الفاتورة (رفض العميل / إلغاء الطلب)
+  SP.returnShipment = (id) => {
+    const d = DB.get('deliveries', id); if (!d) return; const x = L.dTotals(d);
+    const its = L.dItems(d); const hasDelivered = its.some((i) => i.lines.some((l) => +l.delivered > 0));
+    UI.formModal({ title: t('إرجاع شحنة للمستودع') + ' ' + d.no, icon: 'rotate-left', size: 'lg',
+      top: `<div class="alert warn mb"><i class="fas fa-warehouse"></i><span>${t('ستعود كل الكميات غير المسلّمة من سيارة السائق إلى مستودع الشحنة')} (${U.int(x.loaded - x.delivered)} ${t('وحدة')})${hasDelivered ? ' — ' + t('يوجد تسليم سابق ولن تُلغى فواتيره') : ''}</span></div>`,
+      fields: [{ k: 'reason', t: 'سبب الإرجاع', type: 'select', opts: [['رفض العميل الاستلام', 'رفض العميل الاستلام'], ['العميل غير متواجد', 'العميل غير متواجد'], ['إلغاء الطلب / الفاتورة', 'إلغاء الطلب / الفاتورة'], ['خطأ في التحميل', 'خطأ في التحميل'], ['أخرى', 'أخرى']] },
+        ...(hasDelivered ? [] : [{ k: 'cancelInvoice', t: 'إلغاء الفاتورة والطلب', type: 'switch', hint: 'يُستخدم عند رفض العميل أو إلغاء الطلب' }]),
+        { k: 'note', t: 'ملاحظة', full: true }],
+      values: { reason: 'رفض العميل الاستلام', cancelInvoice: false },
+      save: async (v) => {
+        try { const r = await L.returnShipment(DB.get('deliveries', id), { reason: v.reason + (v.note ? ' — ' + v.note : ''), cancelInvoice: !!v.cancelInvoice }); UI.toast(t('تم إرجاع الشحنة للمستودع') + ' (' + U.int(r.qty) + ')'); }
+        catch (e) { UI.toast(e.message, 'bad'); return false; }
+      } });
   };
 
   // التسليم للعميل: تأكيد بالمسح ثم اختيار كامل / جزئي / رفض مع الإثبات
   SP.deliverStop = (itemId, opts = {}) => {
-    const it = DB.get('delivery_items', itemId); const o = DB.get('sales_orders', it.order_id); const inv = o.invoice_id && DB.get('invoices', o.invoice_id);
+    const it = DB.get('delivery_items', itemId); if (!it) return; const o = DB.get('sales_orders', it.order_id);
+    const dv0 = DB.get('deliveries', it.delivery_id); const me0 = L.myDriver();
+    if (L.role() === 'driver' && me0 && dv0 && dv0.driver_id !== me0.id) { UI.toast(t('هذه الشحنة ليست ضمن شحناتك'), 'bad'); return; }
+    if (dv0 && dv0.status !== 'out') { UI.toast(t('لا يمكن التسليم قبل استلام السائق للشحنة'), 'bad'); SP.shipmentCard(dv0); return; } const inv = o.invoice_id && DB.get('invoices', o.invoice_id);
     const due = inv ? L.invRemaining(inv) : U.sum(it.lines, (l) => (+l.loaded || 0) * l.price); const isCredit = o.payment_method === 'credit';
     const st = { mode: 'full', qtys: {}, verified: !!opts.verified };
     const m = UI.modal({ title: t('تسليم الطلب') + ' ' + o.no + ' — ' + L.custName(o), icon: 'hand-holding-box', size: 'lg', sticky: true, noFocus: true,
@@ -76,19 +133,21 @@
     SP._dvMode = (k) => { st.mode = k; m.el.querySelectorAll('#dvSeg button').forEach((b) => b.classList.toggle('on', b.getAttribute('onclick').includes(`'${k}'`))); m.el.querySelector('#dvReasonW').classList.toggle('hide', k === 'full'); if (k === 'rejected') m.el.querySelector('#f_collected').value = 0; draw(); };
     m.el.querySelector('#dvLines').addEventListener('input', (e) => { const p = e.target.dataset.p; if (!p) return; const l = it.lines.find((x) => x.product_id === p); st.qtys[p] = Math.max(0, Math.min(+l.loaded || 0, +e.target.value || 0)); const tr = e.target.closest('tr'); tr.lastElementChild.textContent = U.int((+l.loaded || 0) - st.qtys[p]); });
     draw();
-    const sb = m.el.querySelector('#dvScan'); if (sb) sb.onclick = () => UI.scanner({ title: 'التحقق من الطلب', hint: 'امسح QR الطلب SO:... أو رقم التتبع', onCode: async (c) => { const up = c.toUpperCase(); if ([('SO:' + o.no).toUpperCase(), o.no.toUpperCase(), String(o.track_code || '').toUpperCase()].includes(up)) { st.verified = true; const v = m.el.querySelector('#dvVer'); v.className = 'alert ok'; v.innerHTML = `<i class="fas fa-circle-check"></i>${t('تم التحقق من الطلب بالمسح')}`; L.scanLog({ code: c, kind: 'order', action: 'deliver', ref_type: 'sales_orders', ref_id: o.id, result: 'ok' }); return { ok: true, msg: 'مطابق', close: true }; } return { ok: false, msg: 'هذا الرمز لا يخص هذا الطلب' }; } });
+    const sb = m.el.querySelector('#dvScan'); if (sb) sb.onclick = () => UI.scanner({ title: 'التحقق من الطلب', hint: 'امسح QR الطلب SO:... أو رقم التتبع', onCode: async (c) => { const up = c.toUpperCase(); const rr = L.resolveScan(c); if ((rr.order && rr.order.id === o.id) || (rr.delivery && rr.delivery.id === it.delivery_id) || [('SO:' + o.no).toUpperCase(), o.no.toUpperCase(), String(o.track_code || '').toUpperCase()].includes(up)) { st.verified = true; const v = m.el.querySelector('#dvVer'); v.className = 'alert ok'; v.innerHTML = `<i class="fas fa-circle-check"></i>${t('تم التحقق من الطلب بالمسح')}`; L.scanLog({ code: c, kind: 'order', action: 'deliver', ref_type: 'sales_orders', ref_id: o.id, result: 'ok' }); return { ok: true, msg: 'مطابق', close: true }; } return { ok: false, msg: 'هذا الرمز لا يخص هذا الطلب' }; } });
   };
-  // مسح عام: شحنة → عرضها، طلب → فتح التسليم مباشرة
-  SP.scanShipment = (after) => UI.scanner({ title: 'مسح QR', hint: 'امسح QR الطلب لفتح شاشة التسليم، أو QR الشحنة لعرضها', onCode: async (c, m) => {
-    const up = c.toUpperCase(); const d0 = myDrv();
-    const d = DB.all('deliveries').find((x) => x.code.toUpperCase() === up || x.no.toUpperCase() === up); if (d) { m.close(); SP.viewDelivery(d.id); return { ok: true, close: true }; }
-    const o = DB.all('sales_orders').find((x) => ('SO:' + x.no).toUpperCase() === up || x.no.toUpperCase() === up || String(x.track_code || '').toUpperCase() === up);
-    if (!o) return { ok: false, msg: 'رمز غير معروف' };
-    const it = DB.all('delivery_items').find((x) => x.order_id === o.id && ['loaded', 'pending', 'assigned'].includes(x.status));
-    if (!it) return { ok: false, msg: 'الطلب غير محمّل في شحنة نشطة' };
-    const dd = DB.get('deliveries', it.delivery_id); if (d0 && dd.driver_id !== d0.id) return { ok: false, msg: 'الطلب ليس ضمن شحناتك' };
-    if (dd.status !== 'out') return { ok: false, msg: 'ابدأ الرحلة أولاً' };
-    m.close(); SP.deliverStop(it.id, { verified: true, after }); return { ok: true, close: true };
+  // مسح موحّد: نفس البطاقة لأي رمز شحنة/طلب/فاتورة — تُظهر الحالة والمكان والتفاصيل
+  SP.scanShipment = (after) => UI.scanner({ title: 'مسح QR موحّد', hint: 'امسح QR الشحنة أو الطلب — تظهر نفس التفاصيل وأين الشحنة الآن', onCode: async (c, m) => {
+    const r = L.resolveScan(c);
+    if (r.kind === 'product' || r.kind === 'batch') return { ok: false, msg: 'هذا رمز صنف — استخدم مسح التحميل أو التسليم' };
+    if (r.kind === 'delivery' || r.kind === 'invoice') { m.close(); SP.shipmentCard(r.delivery || c); return { ok: true, close: true }; }
+    if (r.kind === 'order') {
+      const it = DB.all('delivery_items').find((x) => x.order_id === r.order.id && ['loaded', 'pending', 'assigned'].includes(x.status));
+      if (!it) { m.close(); SP.viewOrder(r.order.id); return { ok: true, close: true }; }
+      const dd = DB.get('deliveries', it.delivery_id);
+      if (dd.status !== 'out') { m.close(); SP.shipmentCard(dd); return { ok: true, msg: 'الشحنة لم تُستلم بعد', close: true }; }
+      m.close(); SP.deliverStop(it.id, { verified: true, after }); return { ok: true, close: true };
+    }
+    return { ok: false, msg: 'رمز غير معروف' };
   } });
   SP.closeShipment = (id) => {
     const d = DB.get('deliveries', id); const x = L.dTotals(d); const bal = L.vehicleBalance(d); const left = Object.values(bal).filter((q) => q > 0.001).length;

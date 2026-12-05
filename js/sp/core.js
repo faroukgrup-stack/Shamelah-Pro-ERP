@@ -63,8 +63,8 @@
   const UI = {};
   const STATUS = {
     new: ['جديد', 'info'], confirmed: ['مؤكد', 'info'], picking: ['قيد التجهيز', 'warn'], ready: ['جاهز للتحميل', 'gold'], assigned: ['مخصص لسائق', 'gold'],
-    loaded: ['محمّل في السيارة', 'gold'], out: ['في الطريق', 'warn'], delivered: ['تم التسليم', 'ok'], partial: ['تسليم جزئي', 'warn'], rejected: ['مرفوض', 'bad'],
-    returned: ['مرتجع', 'bad'], cancelled: ['ملغي', 'mute'], completed: ['مكتمل', 'ok'], preparing: ['قيد التحضير', 'info'], closed: ['مغلقة', 'mute'],
+    loaded: ['جاهزة — بانتظار استلام السائق', 'gold'], out: ['في الطريق', 'warn'], delivered: ['تم التسليم', 'ok'], partial: ['تسليم جزئي', 'warn'], rejected: ['مرفوض', 'bad'],
+    returned: ['مرتجعة للمستودع', 'bad'], cancelled: ['ملغي', 'mute'], completed: ['مكتمل', 'ok'], preparing: ['قيد التحضير', 'info'], closed: ['مغلقة', 'mute'],
     pending: ['بانتظار', 'warn'], draft: ['مسودة', 'mute'], sent: ['مرسل', 'info'], accepted: ['مقبول', 'ok'], expired: ['منتهي', 'mute'], converted: ['محوّل لطلب', 'ok'],
     ordered: ['مطلوب من المورد', 'info'], received: ['مستلم', 'ok'], posted: ['مرحّل', 'ok'], void: ['ملغى', 'mute'], unpaid: ['غير مدفوع', 'bad'], paid: ['مدفوع', 'ok'],
     in_vehicle: ['في السيارة', 'warn'], restocked: ['أعيد للمخزون', 'ok'], damaged: ['تالف', 'bad'], approved: ['معتمد', 'info'], reversed: ['معكوس', 'mute'], disposed: ['مستبعد', 'mute'], hidden: ['مخفي', 'mute'],
@@ -180,7 +180,7 @@
     if (!rows.length) return UI.empty(o.empty || 'لا توجد بيانات بعد', o.mascot);
     const lim = o.limit || 500; const shown = rows.slice(0, lim);
     const head = cols.map((c) => `<th class="${c.n ? 'n' : ''}">${esc(t(c.t))}</th>`).join('') + (o.actions ? '<th class="act no-print"></th>' : '');
-    const body = shown.map((r) => `<tr${o.click ? ` class="click" onclick="${o.click(r)}"` : ''}>` + cols.map((c) => `<td class="${c.n ? 'n' : ''} ${c.cls || ''}">${c.f ? c.f(r) : esc(r[c.k] == null ? '' : r[c.k])}</td>`).join('') + (o.actions ? `<td class="act no-print" onclick="event.stopPropagation()">${o.actions(r)}</td>` : '') + '</tr>').join('');
+    const body = shown.map((r) => `<tr${o.click ? ` class="click" onclick="${o.click(r)}"` : ''}>` + cols.map((c, ci) => `<td data-label="${attr(t(c.t))}" class="${c.n ? 'n' : ''} ${ci === 0 ? 'm-title' : ''} ${c.cls || ''}">${c.f ? c.f(r) : esc(r[c.k] == null ? '' : r[c.k])}</td>`).join('') + (o.actions ? `<td class="act no-print m-actions" data-label="" onclick="event.stopPropagation()">${o.actions(r)}</td>` : '') + '</tr>').join('');
     const hasSum = cols.some((c) => c.sum);
     const foot = hasSum ? '<tfoot><tr>' + cols.map((c, i) => `<td class="${c.n ? 'n' : ''}">${c.sum ? (c.sumF ? c.sumF(U.sum(rows, c.sv || c.k)) : U.n(U.sum(rows, c.sv || c.k))) : i === 0 ? esc(t('الإجمالي')) : ''}</td>`).join('') + (o.actions ? '<td></td>' : '') + '</tr></tfoot>' : '';
     return `<div class="tbl-wrap" style="${o.maxh ? 'max-height:' + o.maxh + 'px' : ''}"><table class="tbl" data-title="${attr(o.title || '')}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody>${foot}</table></div>` +
@@ -207,10 +207,48 @@
 
   // ---------- الماسح الضوئي (كاميرا + قارئ باركود + إدخال يدوي) ----------
   // o: {title, hint, onCode:async(code)=>({ok,msg}), continuous, footer}
+  // ---------- كاميرا مسح محسّنة للجوال: تركيز مستمر + دقة عالية + تكبير وفلاش ----------
+  UI.camStart = async (elId, onCode, o = {}) => {
+    const H5 = window.Html5Qrcode; if (!H5) throw new Error(t('مكتبة الكاميرا غير متاحة'));
+    const h5 = new H5(elId, o.formats ? { formatsToSupport: o.formats, verbose: false } : undefined);
+    const box = o.box || ((w, h) => { const s = Math.floor(Math.min(w, h) * 0.78); return { width: s, height: s }; });
+    const video = {
+      facingMode: { ideal: 'environment' },
+      width: { ideal: 1920 }, height: { ideal: 1080 },
+      advanced: [{ focusMode: 'continuous' }]
+    };
+    await h5.start(video, {
+      fps: 12, qrbox: box, aspectRatio: o.aspect || 1.777, disableFlip: false,
+      experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+    }, onCode, o.onErr || (() => {}));
+    // إعادة تأكيد التركيز المستمر بعد بدء البث (بعض أجهزة أندرويد تتجاهله في البداية)
+    const focus = async () => { try { await h5.applyVideoConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {} };
+    await focus(); setTimeout(focus, 1200);
+    return h5;
+  };
+  UI.camTools = (h5, host, barId) => {
+    if (!h5 || !host) return;
+    let caps = {}; try { caps = h5.getRunningTrackCapabilities() || {}; } catch (e) {}
+    const z = caps.zoom && typeof caps.zoom === 'object' ? caps.zoom : null;
+    const hasTorch = !!caps.torch;
+    if (!z && !hasTorch) return;
+    const bar = barId ? document.getElementById(barId) : host;
+    if (!bar) return;
+    bar.innerHTML = `${z ? `<button class="btn sm" data-z="-"><i class="fas fa-minus"></i></button><span class="cam-z">${esc(t('تكبير'))}</span><button class="btn sm" data-z="+"><i class="fas fa-plus"></i></button>` : ''}${hasTorch ? `<button class="btn sm" data-torch="1"><i class="fas fa-bolt"></i>${esc(t('فلاش'))}</button>` : ''}`;
+    const zmin = z ? (z.min || 1) : 1, zmax = z ? (z.max || 4) : 1;
+    let val = Math.round((z && z.min) || 1);
+    bar.querySelectorAll('[data-z]').forEach((b) => { b.onclick = async () => {
+      const step = Math.max(1, Math.round((zmax - zmin) / 6));
+      val = b.dataset.z === '+' ? Math.min(zmax, val + step) : Math.max(zmin, val - step);
+      try { await h5.applyVideoConstraints({ advanced: [{ zoom: val }] }); } catch (e) {}
+    }; });
+    const tb = bar.querySelector('[data-torch]'); let on = false;
+    if (tb) tb.onclick = async () => { on = !on; try { await h5.applyVideoConstraints({ advanced: [{ torch: on }] }); tb.classList.toggle('on', on); } catch (e) { on = false; } };
+  };
   UI.scanner = (o) => {
     let h5 = null; let last = ''; let lastAt = 0; let busy = false;
     const m = UI.modal({ title: o.title || 'مسح QR', icon: 'qrcode', size: 'lg', noFocus: true, sticky: true,
-      body: `<div class="g g2"><div><div id="spScanCam" class="scan-video"></div><div class="row mt"><button class="btn sm" id="spCamBtn"><i class="fas fa-camera"></i>${esc(t('تشغيل الكاميرا'))}</button><span class="faint" style="font-size:.78rem">${esc(t('يدعم قارئ الباركود اليدوي أيضاً'))}</span></div></div>
+      body: `<div class="g g2"><div><div id="spScanCam" class="scan-video"></div><div class="row mt"><button class="btn sm pri" id="spCamBtn"><i class="fas fa-camera"></i>${esc(t('تشغيل الكاميرا'))}</button><span class="faint" style="font-size:.78rem">${esc(t('قارئ الباركود اليدوي يعمل أيضاً'))}</span></div><div class="cam-tools mt" id="spCamTools"></div></div>
         <div><div class="fld"><label>${esc(t('إدخال الرمز يدوياً أو بقارئ الباركود'))}</label><div class="row"><input class="in ltr" id="spScanIn" autocomplete="off" placeholder="P:SKU / SH-… / SO-…" style="flex:1"><button class="btn pri" id="spScanGo"><i class="fas fa-check"></i>${esc(t('تأكيد'))}</button></div></div>
         ${o.hint ? `<div class="alert info mt" style="font-size:.82rem"><i class="fas fa-circle-info"></i>${esc(t(o.hint))}</div>` : ''}
         <div class="mt" id="spScanExtra">${o.extra || ''}</div>
@@ -235,9 +273,9 @@
     const startCam = async () => {
       if (!window.Html5Qrcode) return UI.toast('مكتبة الكاميرا غير متاحة', 'bad');
       try {
-        h5 = new Html5Qrcode('spScanCam');
-        await h5.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 230, height: 230 } }, (txt) => handle(txt));
+        h5 = await UI.camStart('spScanCam', (txt) => handle(txt), {});
         m.el.querySelector('#spCamBtn').style.display = 'none';
+        UI.camTools(h5, m.el.querySelector('#spCamCam') || m.el.querySelector('#spScanCam'), 'spCamTools');
       } catch (e) { UI.toast(t('تعذر تشغيل الكاميرا') + ': ' + (e.message || e), 'bad'); }
     };
     m.el.querySelector('#spCamBtn').onclick = startCam;

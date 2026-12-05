@@ -323,7 +323,7 @@
     S.push({ title: t('الحضور والانصراف — الشهر الحالي'), table: { headers: [t('الموظف'), t('أيام الحضور'), t('دقائق التأخير'), t('ساعات العمل'), t('ساعات إضافية')], rows: emps.map((e) => { const xs = att.filter((a) => a.employee_id === e.id && a.check_in); return [e.full_name, xs.length, U.sum(xs, 'late_min'), U.r2(U.sum(xs, 'work_min') / 60), U.r2(U.sum(xs, 'overtime_min') / 60)]; }), qty: [1, 2, 3, 4], foot: 'sum' } });
     // 10) أهداف المناديب
     const reps = L.reps();
-    if (reps.length) S.push({ title: t('أهداف المناديب — الشهر الحالي'), table: { headers: [t('المندوب'), t('الهدف'), t('المحقق'), t('نسبة الإنجاز')], rows: reps.map((e) => { const r = L.repMonth(e, m); return [e.full_name, U.r2(r.target), U.r2(r.net), U.r2(r.ach)]; }), money: [1, 2], pct: [3] } });
+    if (reps.length) S.push({ title: t('أهداف المناديب — الشهر الحالي'), table: { headers: [t('المندوب'), t('الهامش المطلوب'), t('الهامش المحقق'), t('نسبة تحقيق الهامش'), t('الهدف البيعي'), t('صافي المبيعات')], rows: reps.map((e) => { const r = L.repMonth(e, m); return [e.full_name, U.r2(r.cmGoal), U.r2(r.contribution), U.r2(r.ach), U.r2(r.target), U.r2(r.net)]; }), money: [1, 2, 4, 5], pct: [3] } });
     // 11) الموازنات
     const bst = L.budgetStatus(m);
     if (bst && bst.length) S.push({ title: t('الموازنات — الشهر الحالي'), table: { headers: [t('القسم'), t('الموازنة'), t('الفعلي'), t('النسبة')], rows: bst.map((x) => [L.nm('departments', x.department_id) || x.name || '', U.r2(+x.amount || 0), U.r2(x.actual), U.r2(x.pct)]), money: [1, 2], pct: [3] } });

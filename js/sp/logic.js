@@ -18,7 +18,40 @@
   L.role = () => (DB.profile && DB.profile.role) || 'employee';
   L.isAdmin = () => ['owner', 'admin'].includes(L.role());
   L.myEmp = () => DB.profile && DB.profile.employee_id;
-  L.myDriver = () => DB.all('drivers').find((d) => d.user_id === (DB.user && DB.user.id)) || null;
+  // ربط حساب الدخول بالسائق: user_id ثم ملف الموظف ثم البريد/الهاتف — حتى لا تختفي شحنات السائق
+  L.myDriver = () => {
+    const u = (DB.user || {}); const prof = L.user(u.id) || {};
+    const ds = DB.all('drivers');
+    let d = ds.find((x) => x.user_id && x.user_id === u.id); if (d) return d;
+    const empId = prof.employee_id || u.employee_id || L.myEmp();
+    if (empId) { d = ds.find((x) => x.employee_id && x.employee_id === empId); if (d) return d; }
+    const mail = String(u.email || prof.email || '').trim().toLowerCase();
+    if (mail) { d = ds.find((x) => String(x.email || '').trim().toLowerCase() === mail); if (d) return d; }
+    const ph = String(u.phone || prof.phone || '').replace(/\D/g, '').slice(-9);
+    if (ph.length >= 9) { d = ds.find((x) => String(x.phone || '').replace(/\D/g, '').slice(-9) === ph); if (d) return d; }
+    return null;
+  };
+  // ربط سائق بهذا الحساب (من شاشة السائق عندما لا يتعرف النظام عليه)
+  L.linkMyDriver = async (driverId) => {
+    const d = DB.get('drivers', driverId); if (!d) throw new Error('السائق غير موجود');
+    if (d.user_id && d.user_id !== DB.user.id) throw new Error('هذا السائق مرتبط بحساب آخر');
+    await DB.update('drivers', d.id, { user_id: DB.user.id });
+    L.audit('link_user', 'drivers', d.id, { user_id: DB.user.id });
+    return DB.get('drivers', d.id);
+  };
+  L.driverShipments = (drvId, statuses) => DB.all('deliveries')
+    .filter((x) => x.driver_id === drvId && (!statuses || statuses.includes(x.status)));
+  // أين توجد الشحنة الآن؟ المستودع / السيارة / العميل / مرتجعة
+  L.shipWhere = (d) => {
+    if (!d) return { k: 'unknown', t: 'غير معروفة', i: 'circle-question' };
+    if (d.status === 'returned') return { k: 'returned', t: 'مرتجعة للمستودع', i: 'rotate-left' };
+    if (['completed', 'closed'].includes(d.status)) return { k: 'delivered', t: 'تم التسليم للعملاء', i: 'circle-check' };
+    if (d.status === 'out') return { k: 'vehicle', t: 'في سيارة السائق', i: 'truck-fast' };
+    if (d.status === 'partial') return { k: 'vehicle', t: 'جزئية — الباقي في السيارة', i: 'truck-fast' };
+    if (d.status === 'loaded') return { k: 'vehicle', t: 'محمّلة في السيارة — بانتظار استلام السائق', i: 'truck-ramp-box' };
+    if (d.status === 'cancelled') return { k: 'cancelled', t: 'ملغاة', i: 'ban' };
+    return { k: 'warehouse', t: 'في المستودع — قيد التحضير', i: 'warehouse' };
+  };
   L.ROLE_NAMES = { owner: 'مالك الحساب', admin: 'مدير عام', branch_manager: 'مدير فرع', accountant: 'محاسب', warehouse: 'أمين مستودع', sales_rep: 'مندوب مبيعات', driver: 'سائق توصيل', cashier: 'كاشير / نقطة بيع', employee: 'موظف' };
   L.ACTIVITIES = [['grocery', 'بقالة'], ['market', 'سوبر ماركت'], ['warehouse', 'مستودعات'], ['distribution', 'شركة توزيع'], ['pharmacy', 'صيدلية'], ['retail', 'متجر تجزئة'], ['wholesale', 'جملة B2B'], ['services', 'شركة خدمات'], ['contracting', 'مقاولات وإنشاءات'], ['manufacturing', 'مصنع / إنتاج'], ['trading', 'شركة تجارية'], ['logistics', 'نقل وخدمات لوجستية'], ['restaurant', 'مطاعم ومقاهي'], ['other', 'أخرى']];
 
@@ -228,9 +261,108 @@
     L.notify({ target_role: 'branch_manager', title: t('تم تحميل شحنة'), body: d.no + ' — ' + (drv ? drv.name : ''), kind: 'delivery', link: 'shipments', ref_id: d.id });
     L.audit('load', 'deliveries', d.id, { moves: moves.length });
   };
-  L.startTrip = async (d) => {
-    await DB.update('deliveries', d.id, { status: 'out', started_at: new Date().toISOString() });
+  // بضاعة الشحنة المتبقية داخل السيارة (لكل صنف)
+  L.shipPending = (d) => {
+    const out = {};
+    L.dItems(d).forEach((it) => it.lines.forEach((l) => {
+      const q = Math.max(0, (+l.loaded || 0) - (+l.delivered || 0) - (+l.returned || 0));
+      if (q > 0) out[l.product_id] = U.r2((out[l.product_id] || 0) + q);
+    }));
+    return out;
+  };
+  // استلام السائق للشحنة: لا تصبح «في الطريق» إلا بعد تأكيد السائق (أو تأكيد المدير نيابةً عنه صراحةً)
+  L.startTrip = async (d, o = {}) => {
+    d = DB.get('deliveries', d.id) || d;
+    if (!['loaded', 'preparing'].includes(d.status)) throw new Error(t('لا يمكن بدء الرحلة في هذه الحالة'));
+    const drv = DB.get('drivers', d.driver_id);
+    const me = L.myDriver();
+    const isDrv = !!(drv && me && drv.id === me.id) || (drv && drv.user_id && drv.user_id === DB.user.id);
+    const byManager = !!o.byManager;
+    if (!isDrv && !byManager) throw new Error(t('استلام الشحنة متاح للسائق المخصص فقط — أو يؤكده المدير نيابةً عنه'));
+    const at = new Date().toISOString();
+    await DB.update('deliveries', d.id, {
+      status: 'out', started_at: at, received_by_driver_at: at,
+      received_by: isDrv ? DB.user.id : (o.byManager ? DB.user.id : null)
+    });
     for (const it of L.dItems(d)) await L.setOrder(DB.get('sales_orders', it.order_id), { status: 'out' });
+    if (drv && drv.user_id && !isDrv) L.notify({ user_id: drv.user_id, title: t('شحنة خرجت في الطريق'), body: d.no + ' — ' + t('بدأت الرحلة'), kind: 'delivery', link: 'shipments', ref_id: d.id });
+    L.audit('start_trip', 'deliveries', d.id, { by: isDrv ? 'driver' : 'manager', items: Object.keys(L.shipPending(d)).length });
+    return true;
+  };
+  // إرجاع الشحنة بالكامل إلى المستودع (رفض العميل / إلغاء الفاتورة / إلغاء الرحلة)
+  L.returnShipment = async (d, o = {}) => {
+    d = DB.get('deliveries', d.id) || d;
+    if (['completed', 'closed', 'returned', 'cancelled'].includes(d.status)) throw new Error(t('لا يمكن إرجاع شحنة منتهية'));
+    const reason = o.reason || t('إرجاع للمستودع');
+    const items = L.dItems(d);
+    const bal = d.vehicle_id ? L.vehicleBalance(d) : {};
+    const pend = L.shipPending(d);
+    // إعادة ما في السيارة إلى مستودع الشحنة (لا أكثر من الرصيد الفعلي للسيارة)
+    const moves = [];
+    Object.entries(pend).forEach(([pid, q]) => {
+      const take = Math.min(+q, +(bal[pid] || 0));
+      if (take > 0) moves.push({ type: 'return_to_wh', product_id: pid, qty: take, unit_cost: +(DB.get('products', pid) || {}).cost_price || 0, from_wh: (DB.get('vehicles', d.vehicle_id) || {}).warehouse_id, to_wh: d.warehouse_id, ref_type: 'deliveries', ref_id: d.id, ref_no: d.no, note: reason });
+    });
+    if (moves.length) await L.move(moves);
+    // تحديث المرتجعات المسجلة في السيارة إلى مستلمة بالمستودع
+    for (const r of DB.all('returns').filter((x) => x.delivery_id === d.id && x.status === 'in_vehicle')) {
+      await DB.update('returns', r.id, { status: 'restocked', received_by: DB.user.id, received_at: new Date().toISOString(), warehouse_id: d.warehouse_id });
+    }
+    let anyDelivered = false;
+    for (const it of items) {
+      const lines = it.lines.map((l) => Object.assign({}, l, { returned: U.r2((+l.returned || 0) + Math.max(0, (+l.loaded || 0) - (+l.delivered || 0) - (+l.returned || 0))) }));
+      const delivered = lines.some((l) => +l.delivered > 0);
+      anyDelivered = anyDelivered || delivered;
+      await DB.update('delivery_items', it.id, { lines, status: delivered ? 'partial' : 'returned', reason: it.reason || reason });
+      const ord = DB.get('sales_orders', it.order_id);
+      if (!ord) continue;
+      const inv = ord.invoice_id ? DB.get('invoices', ord.invoice_id) : null;
+      if (o.cancelInvoice && !delivered) {
+        // لم يُسلّم شيء: إلغاء الفاتورة وإرجاع الطلب — ويبقى الصنف مخزوناً بالمستودع
+        if (inv && inv.status !== 'void' && !(+inv.paid > 0)) await DB.update('invoices', inv.id, { status: 'void', note: ((inv.note || '') + ' — ' + reason).trim() });
+        else if (inv && inv.status !== 'void') await L.returnInvoice(ord, ord.lines.map((l) => Object.assign({}, l, { qty: +l.qty })), reason);
+        await L.setOrder(ord, { status: 'cancelled' });
+        L.notify({ target_role: 'sales_rep', title: t('إلغاء طلب ومرتجع'), body: ord.no + ' — ' + L.custName(ord) + ' — ' + reason, kind: 'return', link: 'orders', ref_id: ord.id });
+      } else {
+        await L.setOrder(ord, { status: delivered ? 'partial' : 'returned' });
+        L.notify({ target_role: 'sales_rep', title: t('شحنة مرتجعة'), body: ord.no + ' — ' + L.custName(ord) + ' — ' + reason, kind: 'return', link: 'orders', ref_id: ord.id });
+      }
+    }
+    await DB.update('deliveries', d.id, {
+      status: 'returned', returned_at: new Date().toISOString(), unloaded_at: new Date().toISOString(),
+      return_reason: reason, invoice_cancelled: !!o.cancelInvoice, completed_at: new Date().toISOString()
+    });
+    const drv = DB.get('drivers', d.driver_id);
+    if (drv && drv.status === 'busy' && !DB.all('deliveries').some((x) => x.driver_id === drv.id && x.id !== d.id && ['loaded', 'out', 'partial'].includes(x.status))) await DB.update('drivers', drv.id, { status: 'available' });
+    L.notify({ target_role: 'warehouse', title: t('شحنة عادت للمستودع'), body: d.no + ' — ' + reason, kind: 'return', link: 'warehouse_ops', ref_id: d.id });
+    L.notify({ target_role: 'branch_manager', title: t('إرجاع شحنة'), body: d.no + ' — ' + reason, kind: 'return', link: 'shipments', ref_id: d.id });
+    L.audit('return_shipment', 'deliveries', d.id, { reason, cancelInvoice: !!o.cancelInvoice, moves: moves.length });
+    return { moves: moves.length, qty: U.r2(U.sum(moves, 'qty')), anyDelivered };
+  };
+  // QR موحّد: رقم الشحنة/الطلب/الفاتورة/الصنف يعطي نفس بطاقة الشحنة أينما مُسح
+  L.resolveScan = (code) => {
+    const raw = String(code == null ? '' : code).trim(); const norm = (x) => String(x || '').toUpperCase().replace(/[\s:_-]/g, '');
+    const up = norm(raw); const out = { code: raw, kind: null, delivery: null, order: null, product: null, batch: null, warehouse: null, vehicle: null };
+    if (!up) return out;
+    const ds = DB.all('deliveries');
+    let d = ds.find((x) => norm(x.code) === up || norm(x.no) === up || norm('SH' + x.no) === up);
+    if (d) { out.kind = 'delivery'; out.delivery = d; }
+    if (!d) {
+      const o = DB.all('sales_orders').find((x) => norm(x.no) === up || norm(x.track_code) === up || norm('SO' + x.no) === up);
+      if (o) { out.kind = 'order'; out.order = o; if (o.delivery_id) out.delivery = DB.get('deliveries', o.delivery_id); }
+    }
+    if (!out.kind) {
+      const inv = DB.all('invoices').find((x) => norm(x.no) === up);
+      if (inv) { out.kind = 'invoice'; out.order = DB.all('sales_orders').find((o) => o.invoice_id === inv.id) || null; if (out.order && out.order.delivery_id) out.delivery = DB.get('deliveries', out.order.delivery_id); out.invoice = inv; }
+    }
+    if (!out.kind) {
+      const f = L.findByCode(raw) || {};
+      if (f.product) { out.kind = 'product'; out.product = f.product; }
+      else if (f.batch) { out.kind = 'batch'; out.batch = f.batch; }
+      else if (f.warehouse) { out.kind = 'warehouse'; out.warehouse = f.warehouse; }
+      else if (f.vehicle) { out.kind = 'vehicle'; out.vehicle = f.vehicle; }
+    }
+    return out;
   };
   // التسليم للعميل: كامل / جزئي / رفض — مع إثبات صورة وتوقيع وموقع، وتحصيل نقدي اختياري
   L.deliver = async (it, o) => {
@@ -467,9 +599,25 @@
     const mult = +(saved && saved.multiplier) || +S().target_multiplier || 3;
     const salary = L.salaryTotal(emp); const fixed = U.r2(salary + (+emp.extra_costs || 0));
     const cmr = saved && +saved.cm_ratio > 0 ? { ratio: +saved.cm_ratio, source: 'saved' } : L.cmRatio(emp, month);
-    const minT = U.r2(salary * mult); const be = U.r2(cmr.ratio > 0 ? fixed / cmr.ratio : 0);
+    // هامش المساهمة هو أساس الهدف: المبيعات ليست هدفاً بحد ذاتها، بل الهامش بعد خصم تكلفة البضاعة
+    const ratio = cmr.ratio > 0 ? cmr.ratio : 0;
+    const cmMin = U.r2(salary * mult);          // هامش المساهمة المطلوب = مجموع الراتب الكامل × المضاعف
+    const cmBe = U.r2(fixed);                    // هامش المساهمة اللازم لتغطية التكاليف الثابتة
+    const cmRequired = U.r2(Math.max(cmMin, cmBe)); // الهامش المطلوب بالقاعدة (راتب×مضاعف ولا يقل عن التكاليف الثابتة)
+    const toSales = (cm) => (ratio > 0 ? U.r2(cm / ratio) : 0);
+    const beSales = toSales(cmBe);               // نقطة التعادل بالمبيعات (للعرض فقط)
     const manual = +(saved && saved.manual_target) || 0;
-    return { salary, fixed, cm: cmr.ratio, cmSource: cmr.source, mult, minT, be, target: manual > 0 ? manual : Math.max(minT, be), manual, basis: manual > 0 ? 'manual' : be > minT ? 'breakeven' : 'salary', saved };
+    const autoTarget = toSales(cmRequired);      // الهدف البيعي المكافئ للهامش المطلوب
+    const target = manual > 0 ? U.r2(manual) : autoTarget;
+    // الهدف المعتمد للتحقيق: إن وُجد هدف يدوي فهامشه المقابل هو الهدف، وإلا الهامش المطلوب بالقاعدة
+    const cmGoal = manual > 0 && ratio > 0 ? U.r2(target * ratio) : cmRequired;
+    return {
+      salary, fixed, cm: ratio, cmSource: cmr.source, mult,
+      cmMin, cmBe, cmGoal, cmRequired, cmRatioMissing: ratio <= 0,
+      be: cmBe, beSales, minT: cmMin, autoTarget, target, manual,
+      targetCm: cmGoal,
+      basis: manual > 0 ? 'manual' : cmBe > cmMin ? 'breakeven' : 'salary', saved
+    };
   };
   L.repStats = (empId, from, to) => {
     const inv = DB.all('invoices').filter((i) => i.rep_id === empId && i.status !== 'void' && U.inRange(i.date, from, to));
@@ -490,10 +638,16 @@
   };
   L.repMonth = (emp, month) => {
     month = month || U.month(); const tg = L.targetFor(emp, month); const st = L.repStats(emp.id, U.monthStart(month), U.monthEnd(month));
-    const ach = tg.target ? (st.net / tg.target) * 100 : 0; const remaining = Math.max(0, tg.target - st.net);
+    // التحقيق يُقاس بهامش المساهمة، والهدف البيعي مجرد مكافئ لعرضه
+    const cm = st.contribution;
+    const ach = tg.cmGoal ? (cm / tg.cmGoal) * 100 : 0;          // نسبة تحقيق الهامش
+    const achSales = tg.target ? (st.net / tg.target) * 100 : 0;  // نسبة تحقيق المبيعات (ثانوية)
+    const remainingCm = U.r2(Math.max(0, tg.cmGoal - cm));
+    const remaining = tg.cm > 0 ? U.r2(remainingCm / tg.cm) : U.r2(Math.max(0, tg.target - st.net));
     const isCur = month === U.month(); const dleft = isCur ? U.daysInMonth(month) - new Date().getDate() + 1 : 0;
-    const commission = (+emp.commission_pct || 0) > 0 ? U.r2(Math.max(0, st.net - tg.target) * (+emp.commission_pct) / 100) : 0;
-    return Object.assign({ emp, month, ach, remaining, perDay: dleft > 0 ? remaining / dleft : 0, dleft, commission, profitAfterRep: U.r2(st.contribution - tg.fixed) }, tg, st);
+    // العمولة على ما يتجاوز الهدف البيعي (نسبة من المبيعات الزائدة)
+    const commission = (+emp.commission_pct || 0) > 0 && st.net > tg.target ? U.r2((st.net - tg.target) * (+emp.commission_pct) / 100) : 0;
+    return Object.assign({ emp, month, ach, achCm: ach, achSales, remaining, remainingCm, perDay: dleft > 0 ? remaining / dleft : 0, dleft, commission, profitAfterRep: U.r2(st.contribution - tg.fixed) }, tg, st);
   };
 
   // ---------------- الموازنات: الموازنة مقابل الفعلي ----------------

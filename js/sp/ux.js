@@ -120,8 +120,10 @@
     if (!window.Html5Qrcode) return m;
     try {
       const F = window.Html5QrcodeSupportedFormats; const fm = F ? [F.QR_CODE, F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39, F.CODE_93, F.ITF, F.CODABAR, F.DATA_MATRIX].filter((x) => x !== undefined) : undefined;
-      h5 = new Html5Qrcode('spOnceCam', fm ? { formatsToSupport: fm, verbose: false } : undefined);
-      h5.start({ facingMode: 'environment' }, { fps: 12, qrbox: (w, h) => ({ width: Math.min(w, 320), height: Math.min(h, 180) }) }, (txt) => fin(txt)).catch((e) => { m.el.querySelector('#spOnceCam').innerHTML = `<div class="alert warn"><i class="fas fa-video-slash"></i>${esc(t('تعذر تشغيل الكاميرا'))}: ${esc(e && e.message || e)}</div>`; });
+      const host = m.el.querySelector('#spOnceCam');
+      UI.camStart('spOnceCam', (txt) => fin(txt), { formats: fm, box: (w, h) => ({ width: Math.min(w, 360), height: Math.min(h, 220) }) })
+        .then((h) => { h5 = h; host.insertAdjacentHTML('afterend', '<div class="cam-tools mt" id="spOnceTools"></div>'); UI.camTools(h, host, 'spOnceTools'); })
+        .catch((e) => { host.innerHTML = `<div class="alert warn"><i class="fas fa-video-slash"></i>${esc(t('تعذر تشغيل الكاميرا'))}: ${esc(e && e.message || e)}</div>`; });
     } catch (e) { /* */ }
     return m;
   };

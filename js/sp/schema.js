@@ -95,10 +95,10 @@
       net: 'num', status: 'text', paid_date: 'date', note: 'text' } },
     sales_targets: { r: [...MGR, ...ACC, ...REP], w: [...MGR, ...ACC], c: {
       employee_id: 'uuid', month: 'text', salary_total: 'num', fixed_costs: 'num', cm_ratio: 'num', multiplier: 'num', min_target: 'num',
-      breakeven: 'num', target: 'num', manual_target: 'num', note: 'text' } },
+      breakeven: 'num', target: 'num', manual_target: 'num', cm_target: 'num', cm_breakeven: 'num', note: 'text' } },
     sales_performance: { r: [...MGR, ...ACC, ...REP], w: [...MGR, ...ACC], c: {
       employee_id: 'uuid', month: 'text', sales: 'num', returns: 'num', net_sales: 'num', collections: 'num', contribution: 'num', target: 'num',
-      achievement: 'num', quotes: 'int', quotes_value: 'num', quotes_won: 'int', visits: 'int', orders: 'int' } },
+      achievement: 'num', cm_goal: 'num', achievement_sales: 'num', quotes: 'int', quotes_value: 'num', quotes_won: 'int', visits: 'int', orders: 'int' } },
 
     budgets: { r: [...MGR, ...ACC], w: [...ACC], c: { department_id: 'uuid', branch_id: 'uuid', month: 'text', amount: 'num', category: 'text', alert_pct: 'num', note: 'text' } },
     expenses: { r: [...MGR, ...ACC], w: [...MGR, ...ACC], c: {

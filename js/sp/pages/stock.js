@@ -122,8 +122,9 @@
   // مسح سريع: يتعرف على نوع الرمز ويعرض ما يناسبه
   SP.quickScan = () => UI.scanner({ title: 'مسح سريع', hint: 'امسح QR منتج أو تشغيلة أو طلب SO:... أو شحنة SH-...', onCode: async (c, m) => {
     const up = c.toUpperCase();
-    const ord = DB.all('sales_orders').find((o) => 'SO:' + o.no === up || o.no === up || o.track_code === up); if (ord) { m.close(); SP.viewOrder(ord.id); return { ok: true, close: true }; }
-    const d = DB.all('deliveries').find((x) => x.code.toUpperCase() === up); if (d) { m.close(); SP.go('shipments', { id: d.id }); return { ok: true, close: true }; }
+    // QR موحّد: الشحنة أو الطلب يفتحان نفس بطاقة الشحنة (الحالة، المكان، التفاصيل)
+    const rr = L.resolveScan(c);
+    if (['delivery', 'order', 'invoice'].includes(rr.kind)) { m.close(); SP.shipmentCard(c); return { ok: true, close: true }; }
     const f = L.findByCode(c); if (f) { const p = f.product; m.el.querySelector('#spScanExtra').innerHTML = `<div class="card" style="padding:10px"><b data-nt>${esc(pName(p))}</b><div class="faint mono">${esc(p.sku)}</div>${L.stores().map((w) => `<div class="tot"><span>${esc(w.name)}</span><b>${U.int(L.qty(p.id, w.id))}</b></div>`).join('')}<div class="tot"><span>${t('في السيارات')}</span><b>${U.int(L.qtyVeh(p.id))}</b></div>${f.batch ? `<div class="alert warn mt">${t('تشغيلة')} ${esc(f.batch.batch_no)} — ${t('تنتهي')} ${U.fdate(f.batch.expiry_date)}</div>` : ''}</div>`; return { ok: true, msg: pName(p) }; }
     return { ok: false, msg: 'رمز غير معروف' };
   } });
