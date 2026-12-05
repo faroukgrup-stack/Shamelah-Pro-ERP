@@ -133,3 +133,51 @@
   html[data-theme="dark"] .tbl tbody tr { border-color: var(--line); }
   html[data-theme="dark"] .tbl tbody tr:nth-child(even) { background: var(--card); }
 }
+
+/* ============================================================
+   8.3.1 — إصلاح جذري لإطار الجوال: كل شيء داخل عرض الشاشة
+   (سبب الخروج: شريط علوي عريض يفرض عرضاً أدنى أكبر من الشاشة)
+   ============================================================ */
+@media (max-width: 760px) {
+  html, body { width: 100%; max-width: 100%; overflow-x: hidden; }
+  .app { display: block !important; width: 100% !important; max-width: 100vw !important; padding: 6px !important; min-height: 100dvh; overflow-x: clip; }
+  .topbar {
+    position: sticky; top: 6px; display: flex !important; width: 100%; max-width: 100%;
+    padding: 6px 8px !important; gap: 6px !important; border-radius: 18px !important; overflow: visible;
+  }
+  .topbar .brand { flex: 1 1 auto; min-width: 0; gap: 6px; }
+  .topbar .brand b { font-size: .82rem; display: block; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topbar .brand img { width: 32px; height: auto; }
+  .topbar .top-act { flex: 0 0 auto; gap: 4px; }
+  .topbar .icon-btn { width: 34px; height: 34px; }
+  /* على الجوال: هامبرغر + الشعار + المظهر + الجرس + الحساب فقط */
+  .topbar .t-search, .topbar .t-guide, .topbar .t-mail, .topbar .t-lang { display: none !important; }
+  .topbar .co-trigger { max-width: 40px; padding: 0; justify-content: center; border: 0; background: transparent; }
+  .topbar .co-trigger span, .topbar .co-trigger .fa-chevron-down { display: none; }
+  .topbar .co-trigger i { font-size: 1.05rem; }
+  .main, #page { display: block; width: 100% !important; max-width: 100% !important; overflow-x: clip !important; padding: 0 !important; }
+  .side { box-shadow: -18px 0 40px rgba(0,0,0,.35); }
+  .card, .kpi, .tbl-wrap, .doc-paper, .pos-item, .task { width: 100% !important; max-width: 100% !important; min-width: 0 !important; }
+  .kpis { grid-template-columns: 1fr !important; }
+  .metric, .tot, .kv, .row { flex-wrap: wrap; }
+  .dropdown { max-width: calc(100vw - 16px) !important; }
+  .modal { width: 100% !important; max-width: 100% !important; }
+  .ov { padding: 0 !important; }
+  /* الحاوية الجانبية للأدوات لم تعد تزاحم الشاشة */
+  .fgd-rail { display: none !important; }
+  .fgd-panel { width: 100vw !important; }
+  .doc, .doc-paper, .report-page { overflow-wrap: anywhere; }
+  .mono, .num { overflow-wrap: anywhere; }
+}
+
+/* شريط التطبيقات الميدانية: يبقى داخل الشاشة */
+@media (max-width: 760px) {
+  .field-top { width: 100%; max-width: 100%; padding: 6px 8px !important; gap: 6px !important; border-radius: 18px !important; }
+  .field-top .brand { min-width: 0; flex: 1 1 auto; gap: 6px; }
+  .field-top .brand img { width: 30px; height: auto; }
+  .field-top .brand b { font-size: .82rem; }
+  .field-top .brand small { font-size: .66rem; }
+  .field-top .icon-btn { width: 34px; height: 34px; }
+  .field-app .kpis, .field-app .g2, .field-app .g3 { grid-template-columns: 1fr !important; }
+  body.field-mode .fgd-rail { display: none !important; }
+}
