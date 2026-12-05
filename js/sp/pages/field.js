@@ -1,0 +1,36 @@
+/* Shamelah Pro — التطبيقات الميدانية: أمين المستودع والسائق (warehouse.html / driver.html) */
+(function () {
+  const U = SPUtil, esc = U.esc;
+  const tile = (i, n, l, tone) => `<div class="kpi ${tone || ''}" style="text-align:center"><div class="k-t" style="justify-content:center"><i class="fas fa-${i}"></i>${esc(t(l))}</div><div class="k-v">${n}</div></div>`;
+
+  SP.page('field_warehouse', { t: 'تطبيق أمين المستودع', i: 'barcode', g: 'stock', hidden: true, roles: ['warehouse', 'branch_manager'],
+    render() {
+      const pick = DB.all('sales_orders').filter((o) => o.delivery_required && ['new', 'confirmed', 'picking'].includes(o.status)).sort((a, b) => (a.date > b.date ? 1 : -1));
+      const ready = DB.all('sales_orders').filter((o) => o.status === 'ready' && !o.delivery_id);
+      const prep = DB.all('deliveries').filter((d) => d.status === 'preparing');
+      const back = DB.all('deliveries').filter((d) => ['completed', 'partial', 'out'].includes(d.status) && Object.values(L.vehicleBalance(d)).some((q) => q > 0.001) && DB.all('returns').some((r) => r.delivery_id === d.id && r.status === 'in_vehicle'));
+      return `<button class="btn pri big-scan" onclick="SP.quickScan()"><i class="fas fa-qrcode" style="font-size:1.6rem"></i>${t('مسح QR منتج أو طلب أو شحنة')}</button>
+        <div class="kpis mt" style="grid-template-columns:repeat(4,1fr)">${tile('box', pick.length, 'للتجهيز', pick.length ? 'warn' : '')}${tile('truck-ramp-box', ready.length, 'جاهز')}${tile('truck-loading', prep.length, 'تحميل')}${tile('rotate-left', back.length, 'تفريغ', back.length ? 'bad' : '')}</div>
+        ${back.length ? `<h3 class="mt"><i class="fas fa-rotate-left"></i> ${t('سيارات عائدة بمرتجعات')}</h3>${back.map((d) => `<div class="task"><h4><i class="fas fa-truck gold"></i><span class="mono">${esc(d.no)}</span>${esc(L.nm('drivers', d.driver_id))}</h4><div class="meta">${Object.entries(L.vehicleBalance(d)).filter(([, q]) => q > 0.001).map(([p, q]) => `<span>${esc(L.nm('products', p))} × ${U.int(q)}</span>`).join('')}</div><button class="btn block lg mt" onclick="SP.unloadScan('${d.id}')"><i class="fas fa-qrcode"></i>${t('استلام المرتجع بالمسح')}</button></div>`).join('')}` : ''}
+        <h3 class="mt"><i class="fas fa-box"></i> ${t('طلبات بانتظار التجهيز')}</h3>${pick.map((o) => { const p = U.sum(o.lines, (l) => +l.picked || 0), q = U.sum(o.lines, 'qty'); return `<div class="task"><h4><span class="mono">${esc(o.no)}</span><span data-nt>${esc(L.custName(o))}</span><span style="flex:1"></span>${UI.st(o.status)}</h4><div class="meta"><span>${o.lines.length} ${t('أصناف')}</span><span>${p} / ${q}</span><span>${U.ago(o.date)}</span></div><div class="mt">${UI.bar((p / (q || 1)) * 100)}</div><button class="btn pri block lg mt" onclick="SP.pickOrder('${o.id}')"><i class="fas fa-qrcode"></i>${t('تجهيز بالمسح')}</button></div>`; }).join('') || UI.empty('لا توجد طلبات بانتظار التجهيز', 'mascot-hero')}
+        ${ready.length ? `<button class="btn block lg mt" onclick="SP.newDelivery()"><i class="fas fa-truck"></i>${t('إنشاء شحنة للطلبات الجاهزة')} (${ready.length})</button>` : ''}
+        ${prep.length ? `<h3 class="mt"><i class="fas fa-truck-loading"></i> ${t('تحميل في سيارات السائقين')}</h3>${prep.map((d) => { const x = L.dTotals(d); return `<div class="task"><h4><span class="mono">${esc(d.no)}</span>${esc(L.nm('drivers', d.driver_id))} — ${esc(L.nm('vehicles', d.vehicle_id, 'plate'))}</h4><div class="meta"><span>${x.items} ${t('عملاء')}</span><span>${t('محمّل')} ${U.int(x.loaded)} / ${U.int(x.qty)}</span></div><div class="mt">${UI.bar((x.loaded / (x.qty || 1)) * 100)}</div><div class="g g2 mt"><button class="btn pri lg" onclick="SP.loadDelivery('${d.id}')"><i class="fas fa-qrcode"></i>${t('تحميل بالمسح')}</button><button class="btn ok lg" onclick="SP.confirmLoad('${d.id}')"><i class="fas fa-lock"></i>${t('تأكيد وتسليم للسائق')}</button></div></div>`; }).join('')}` : ''}`;
+    } });
+
+  SP.page('field_driver', { t: 'تطبيق السائق', i: 'truck-fast', g: 'delivery', hidden: true, roles: ['driver', 'branch_manager'],
+    render() {
+      const me = L.myDriver(); const all = DB.all('deliveries').filter((d) => (!me || d.driver_id === me.id) && ['loaded', 'out', 'partial', 'completed'].includes(d.status)).sort((a, b) => (b.date > a.date ? 1 : -1));
+      const cust = me ? L.driverCustody(me.id) : 0;
+      if (!all.length) return `<div class="kpis">${tile('wallet', U.money(cust), 'عهدة النقد معي', cust > 0 ? 'warn' : '')}</div>` + UI.empty('لا توجد شحنات مخصصة لك حالياً', 'mascot-wave');
+      return `<button class="btn pri big-scan" onclick="SP.scanShipment()"><i class="fas fa-qrcode" style="font-size:1.6rem"></i>${t('امسح QR الطلب للتسليم')}</button>
+        <div class="kpis mt" style="grid-template-columns:repeat(3,1fr)">${tile('route', all.filter((d) => d.status === 'out').length, 'في الطريق')}${tile('circle-check', DB.all('delivery_items').filter((i) => all.some((d) => d.id === i.delivery_id) && i.status === 'delivered' && U.dkey(i.delivered_at) === U.today()).length, 'سلّمت اليوم', 'ok')}${tile('wallet', U.n(cust, 0), 'عهدة النقد', cust > 0 ? 'warn' : '')}</div>` +
+        all.map((d) => { const its = L.dItems(d); const x = L.dTotals(d);
+          return `<div class="card mt"><h3><i class="fas fa-truck"></i><span class="mono">${esc(d.no)}</span><span class="sp"></span>${UI.st(d.status)}</h3><div class="meta faint" style="font-size:.82rem">${U.fdate(d.date)} · ${x.done} / ${x.items} ${t('عملاء')} · ${t('محصّل')} ${U.money(x.collected)}</div>
+            ${d.status === 'loaded' ? `<button class="btn pri block lg mt" onclick="SP.fieldStart('${d.id}')"><i class="fas fa-play"></i>${t('استلمت البضاعة — بدء الرحلة')}</button>` : ''}
+            ${its.map((it) => { const o = DB.get('sales_orders', it.order_id) || {}; const open = ['loaded', 'pending', 'assigned'].includes(it.status); const inv = o.invoice_id && DB.get('invoices', o.invoice_id); const due = inv ? L.invRemaining(inv) : o.total;
+              return `<div class="task mt" style="${open ? 'border-color:var(--accent)' : 'opacity:.75'}"><h4><span class="avatar">${it.seq}</span><span data-nt style="flex:1">${esc(L.custName(o))}</span>${UI.st(it.status)}</h4><div class="meta"><span class="mono">${esc(o.no || '')}</span><span>${esc(o.address || '')}</span>${o.phone ? `<a class="ltr" href="tel:${esc(o.phone)}"><i class="fas fa-phone"></i> ${esc(o.phone)}</a>` : ''}<span>${o.payment_method === 'credit' ? t('آجل') : t('تحصيل') + ' ' + U.money(o.payment_status === 'paid' ? 0 : due)}</span></div>
+                <div style="font-size:.82rem;margin-top:6px">${it.lines.map((l) => `${esc(l.name)} × ${l.loaded || l.qty}`).join('، ')}</div>
+                ${open && d.status === 'out' ? `<div class="g g2 mt"><button class="btn pri lg" onclick="SP.deliverStop('${it.id}')"><i class="fas fa-hand-holding-box"></i>${t('تسليم')}</button>${o.address ? `<a class="btn lg" target="_blank" rel="noopener" href="https://maps.google.com/?q=${encodeURIComponent((o.address || '') + ' ' + (o.city || ''))}"><i class="fas fa-map-location-dot"></i>${t('الخريطة')}</a>` : ''}</div>` : ''}</div>`; }).join('')}</div>`; }).join('');
+    } });
+  SP.fieldStart = async (id) => { await L.startTrip(DB.get('deliveries', id)); UI.toast('بدأت الرحلة'); };
+})();
