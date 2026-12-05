@@ -42,3 +42,37 @@ html[data-theme="light"] .fg-tool-host :is(.modal-content,.modal-box,.result-mod
 .fg-tool-host .fg-erp-bar .btn{height:34px;font-size:.84rem;white-space:nowrap}
 .fg-tool-host .fg-erp-emp{max-width:260px;height:34px;border-radius:10px;padding:0 10px;font:inherit;background:var(--input);color:var(--text);border:1px solid var(--line)}
 @media print{.fg-tool-host .fg-erp-bar{display:none!important}}
+
+/* ============================================================
+   8.3 — حماية التباين داخل الأدوات (إصلاح «بياض على الكتابة»)
+   ============================================================ */
+/* منع تسريب أنماط البرنامج العامة إلى الأدوات (مثال: .label ملصقات QR) */
+.fg-tool-host .label:not(.badge){
+  background:transparent!important;border:0!important;padding:0!important;border-radius:0!important;
+  color:inherit!important;font-size:inherit!important;box-shadow:none!important;display:block}
+.fg-tool-host .label:empty{display:none}
+/* بطاقات السيناريو: خلفية معرّفة دائماً ونص واضح (كانت --tk7 غير معرّفة فتظهر بيضاء) */
+.fg-tool-host .scenario-card{background:var(--tk7)!important;color:var(--tk3)!important;border-color:var(--gold)!important}
+.fg-tool-host .scenario-card :is(h3,h4,h5,p,span,div,b,strong,small,label){color:inherit!important;background:transparent!important}
+.fg-tool-host .scenario-card :is(h3,h4,h5){color:var(--gold)!important}
+.fg-tool-host .scenario-container .label,.fg-tool-host .scenario-container .value{
+  background:transparent!important;color:var(--tk3)!important;border:0!important;padding:0!important}
+.fg-tool-host .scenario-container .value{color:var(--gold)!important;font-weight:700}
+/* أي عنصر بخلفية بيضاء صريحة داخل الأداة يحصل على نص داكن — الوضع الليلي */
+.fg-tool-host [style*="background:#fff"]:not(.qrbox),.fg-tool-host [style*="background: #fff"]:not(.qrbox),
+.fg-tool-host [style*="background:#ffffff"],.fg-tool-host [style*="background:#FFF"],.fg-tool-host [style*="background:white"],
+.fg-tool-host [style*="background-color:#fff"],.fg-tool-host [style*="background-color: #fff"]{
+  color:#1c1917!important}
+.fg-tool-host [style*="background:#fff"] :is(span,div,b,strong,small,label,p),
+.fg-tool-host [style*="background:white"] :is(span,div,b,strong,small,label,p){color:#1c1917!important}
+/* الوضع النهاري: النصوص البيضاء الصريحة على خلفية فاتحة تصبح داكنة */
+html[data-theme="light"] .fg-tool-host [style*="color:#fff"],
+html[data-theme="light"] .fg-tool-host [style*="color: #fff"],
+html[data-theme="light"] .fg-tool-host [style*="color:white"],
+html[data-theme="light"] .fg-tool-host [style*="color:#ffffff"]{color:#1c1917!important}
+html[data-theme="light"] .fg-tool-host [style*="background:#0f0f0f"] :is(span,div,b,p),
+html[data-theme="light"] .fg-tool-host [style*="background:#111"] :is(span,div,b,p){color:#fff!important}
+/* الحد الأدنى للتباين لعناصر النتائج */
+.fg-tool-host :is(.result-card,.summary-card,.kpi-card,.stat-card){color:var(--tk3)}
+.fg-tool-host :is(.result-card,.summary-card,.kpi-card,.stat-card) :is(.label,.unit,.sub){color:var(--text-muted)!important}
+@media print{.fg-tool-host{color:#111!important}}

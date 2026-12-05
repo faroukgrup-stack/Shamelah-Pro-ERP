@@ -1,0 +1,135 @@
+/* ============================================================
+   الشاملة برو 8.3 — طبقة الجوال (تُحمَّل بعد شامله.css)
+   الهدف: كل شاشة داخل إطار الجوال بلا تمرير أفقي، والجداول تتحول
+   إلى بطاقات مقروءة، والنوافذ تصبح Bottom Sheet، والأزرار كبيرة للميدان.
+   مستوحاة من تنظيم واجهة مطعمي برو على الجوال (V5.4.7) مع الحفاظ على هوية الشاملة برو.
+   ============================================================ */
+@media (max-width: 760px) {
+  /* ---------- الإطار العام ---------- */
+  html, body { max-width: 100%; overflow-x: hidden; }
+  body { -webkit-text-size-adjust: 100%; }
+  .app { padding: 8px !important; gap: 8px !important; }
+  .main, #page { padding: 8px !important; min-width: 0 !important; }
+  .page-h { flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+  .page-h h1 { font-size: 1.06rem !important; line-height: 1.35; }
+  .page-h .sp { flex: 1 1 100%; height: 0; }
+  .page-h .btn, .page-h .pg-filter { flex: 0 0 auto; }
+  .pg-filter { display: none !important; }
+  .card { padding: 12px !important; border-radius: 16px !important; min-width: 0 !important; }
+  .card h3 { font-size: .95rem !important; gap: 6px; flex-wrap: wrap; }
+  .card + .card { margin-top: 10px !important; }
+  .g2, .g3, .g4, .g5, .form, .form.c3 { grid-template-columns: 1fr !important; gap: 8px !important; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+  .kpi { padding: 10px !important; border-radius: 14px !important; }
+  .kpi .k-t { font-size: .74rem !important; gap: 5px; }
+  .kpi .k-v { font-size: 1.02rem !important; }
+  .kpi .k-s { font-size: .68rem !important; }
+  .row { flex-wrap: wrap; }
+  .seg { overflow-x: auto; flex-wrap: nowrap !important; -webkit-overflow-scrolling: touch; }
+  .seg button { white-space: nowrap; flex: 0 0 auto; }
+  .alert { font-size: .84rem; padding: 9px 10px !important; border-radius: 12px !important; }
+  .list-item { flex-wrap: wrap; gap: 6px; }
+  .task, .list-item { overflow-wrap: anywhere; }
+  ul, ol, table, .mono { overflow-wrap: anywhere; }
+  img, canvas { max-width: 100% !important; height: auto; }
+
+  /* ---------- الجداول تصبح بطاقات ---------- */
+  .tbl-wrap { overflow: visible !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; }
+  .tbl { display: block; width: 100%; border-collapse: separate; }
+  .tbl thead { display: none !important; }
+  .tbl tbody { display: block; }
+  .tbl tbody tr {
+    display: block; position: relative; margin-bottom: 10px; padding: 10px 12px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: var(--shadow); overflow-wrap: anywhere;
+  }
+  .tbl tbody tr:nth-child(even) { background: var(--card); }
+  .tbl tbody tr:hover { background: var(--card); }
+  .tbl tbody td {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    width: auto !important; padding: 5px 0 !important; border: 0 !important;
+    font-size: .86rem; text-align: end !important; white-space: normal !important;
+  }
+  .tbl tbody td::before {
+    content: attr(data-label); flex: 0 0 42%; text-align: start;
+    color: var(--muted); font-size: .76rem; font-weight: 600; padding-inline-end: 6px;
+  }
+  .tbl tbody td:empty::before, .tbl tbody td[data-label=""]::before { content: none; }
+  .tbl tbody td.m-title {
+    display: block; text-align: start !important; font-size: .95rem; font-weight: 700;
+    padding-bottom: 7px !important; margin-bottom: 4px; border-bottom: 1px dashed var(--line) !important;
+  }
+  .tbl tbody td.m-title::before { display: none; }
+  .tbl tbody td.m-actions {
+    display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end;
+    margin-top: 6px; padding-top: 8px !important; border-top: 1px dashed var(--line) !important;
+  }
+  .tbl tbody td.m-actions::before { content: none; }
+  .tbl tbody td.m-actions .btn { margin: 0 !important; height: 34px; }
+  .tbl tfoot { display: block; }
+  .tbl tfoot tr { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card-solid); }
+  .tbl tfoot td { display: none; border: 0 !important; }
+  .tbl tfoot td:nth-child(1), .tbl tfoot td:last-child { display: block; }
+  .tbl tfoot td:nth-child(1) { font-size: .8rem; color: var(--muted); align-self: center; }
+
+  /* ---------- النوافذ: Bottom Sheet ---------- */
+  .ov { align-items: flex-end !important; justify-content: stretch !important; padding: 0 !important; }
+  .modal, .modal.lg, .modal.sm, .modal.xl {
+    width: 100% !important; max-width: 100% !important; max-height: 92dvh !important;
+    border-radius: 22px 22px 0 0 !important; margin: 0 !important;
+    animation: msheet .18s ease-out;
+  }
+  .modal-h { padding: 12px 14px !important; position: sticky; top: 0; background: var(--card-solid); z-index: 3; border-radius: 22px 22px 0 0; }
+  .modal-h h3 { font-size: .95rem !important; }
+  .modal-b { padding: 14px !important; }
+  .modal-f {
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom)) !important;
+    gap: 8px !important; position: sticky; bottom: 0; background: var(--card-solid); z-index: 3;
+  }
+  .modal-f .btn { flex: 1 1 auto; height: 44px; font-size: .9rem; }
+  .modal-f .btn:first-child { flex: 0 0 auto; }
+  @keyframes msheet { from { transform: translateY(18px); opacity: .6 } to { transform: none; opacity: 1 } }
+
+  /* ---------- النماذج والأزرار ---------- */
+  .in, select.in, .in:not(textarea), textarea { font-size: 16px !important; /* يمنع تكبير iOS */ min-height: 42px; }
+  .btn { height: 38px; padding: 0 12px; font-size: .86rem; white-space: nowrap; }
+  .btn.lg { height: 46px; font-size: .95rem; }
+  .btn.xs { height: 32px; }
+  .btn.block { width: 100%; }
+  .big-scan { height: 56px !important; font-size: 1rem !important; width: 100%; justify-content: center; }
+  .fld label { font-size: .82rem; }
+  label.sw { min-height: 40px; }
+
+  /* ---------- شاشات الميدان ---------- */
+  .field-app { max-width: 100% !important; padding: 10px 10px calc(14px + env(safe-area-inset-bottom)) !important; }
+  body.field-mode .wrap, body.field-mode .field-app { padding-inline: 10px !important; }
+  body.field-mode .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  body.field-mode .card { border-radius: 16px !important; }
+  body.field-mode [data-nt] { overflow-wrap: anywhere; }
+  .scan-video { min-height: 46dvh !important; border-radius: 16px !important; }
+  .cam-tools { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .cam-tools .btn { height: 40px; min-width: 44px; }
+  .cam-tools .cam-z { font-size: .78rem; color: var(--muted); }
+  .cam-tools .btn.on { background: var(--accent); color: #1b1206; }
+  .timeline .list-item { align-items: flex-start; }
+
+  /* ---------- أدوات مالية/تقارير ---------- */
+  .doc-paper { padding: 10px !important; }
+  .report, .tot, .kv { flex-wrap: wrap; gap: 6px; }
+  .chart-card, .chart-container { min-width: 0 !important; }
+  canvas { max-width: 100% !important; }
+}
+
+@media (max-width: 420px) {
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 6px !important; }
+  .kpi .k-v { font-size: .95rem !important; }
+  .page-h h1 { font-size: 1rem !important; }
+  .tbl tbody td::before { flex-basis: 46%; }
+  .modal-f { flex-wrap: wrap; }
+}
+
+/* الوضع الليلي: حدود أوضح للبطاقات على الجوال */
+@media (max-width: 760px) {
+  html[data-theme="dark"] .tbl tbody tr { border-color: var(--line); }
+  html[data-theme="dark"] .tbl tbody tr:nth-child(even) { background: var(--card); }
+}
