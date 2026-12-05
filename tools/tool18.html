@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8"/>
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png"/>
+<link rel="icon" type="image/png" sizes="16x16" href="../icons/favicon-16.png"/>
+<link rel="shortcut icon" href="../favicon.ico"/>
+<link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png"/>
+<link rel="manifest" href="../manifest.json"/>
+<meta name="theme-color" content="#000000"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black"/>
+<meta name="apple-mobile-web-app-title" content="الشاملة برو"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover" name="viewport"/>
+<title data-i18n="h1">حاسبة النسب المالية الشاملة | SHAMELAH PRO</title>
+<!-- Shamelah Pro — Supabase: اللغة/التصميم/الحماية/الترجمة تُدار من fg-boot.js -->
+<meta content="tool18" name="fg-tool"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/fg-config.js"></script>
+<script src="../js/fg-boot.js"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;700;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+<link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+
+</head>
+<body>
+<!-- شاشة تحميل التصدير -->
+<div class="export-loading" id="exportLoading">
+<div class="export-loading-box">
+<i class="fas fa-spinner"></i>
+<h3 data-i18n="h2" id="loadingTitle">جاري إنشاء التقرير...</h3>
+<p data-i18n="h3" id="loadingMsg">يرجى الانتظار</p>
+</div>
+</div>
+<section class="hero-mini">
+<h2 data-i18n="h4">📊 حاسبة النسب المالية الشاملة</h2>
+<p data-i18n="h5">تحليل السيولة، الربحية، الملاءة، والنشاط مع توصيات ذكية</p>
+</section>
+<div class="calc-wrapper">
+<div class="calc-box" data-aos="fade-up">
+<div class="featured-badge"><i class="fas fa-chart-pie"></i><span data-i18n="h6">نسب</span></div>
+<h2><i class="fas fa-chart-line" style="color:#cfa776;margin-left:0.5rem;"></i><fg-t data-i18n="h7">البيانات المالية الأساسية</fg-t></h2>
+<div class="currency-row">
+<label><i class="fas fa-coins"></i> <fg-t data-i18n="h8">العملة:</fg-t></label>
+<select id="currencySelect">
+<option data-i18n="h9" selected="" value="$">دولار ($)</option>
+<option data-i18n="h10" value="€">يورو (€)</option>
+<option data-i18n="h11" value="₺">ليرة تركية (₺)</option>
+<option data-i18n="h12" value="ج.م">جنيه مصري (ج.م)</option>
+<option data-i18n="h13" value="د.ك">دينار كويتي (د.ك)</option>
+<option data-i18n="h14" value="ر.س">ريال سعودي (ر.س)</option>
+</select>
+<label><i class="fas fa-building"></i> <fg-t data-i18n="h15">اسم الجهة:</fg-t></label>
+<input data-i18n-attr="placeholder:h16;value:h17" id="companyName" placeholder="الجهة المستفيدة" type="text" value="اسم الجهة المستفيدة من التقرير"/>
+</div>
+<div class="grid-2">
+<!-- الميزانية العمومية -->
+<div>
+<div class="section-title-sm" data-i18n="h18">🏦 الميزانية العمومية (قيم سنوية)</div>
+<div class="form-group tooltip"><label data-i18n="h19">النقد وما يعادله</label><input data-i18n-attr="placeholder:h20" id="cash" placeholder="مثال: 100000" type="number"/><span class="tooltiptext" data-i18n="h21">الرصيد النقدي والودائع الجارية.</span></div>
+<div class="form-group tooltip"><label data-i18n="h22">المخزون</label><input data-i18n-attr="placeholder:h23" id="inventory" placeholder="مثال: 200000" type="number"/><span class="tooltiptext" data-i18n="h24">قيمة المخزون (بضاعة، مواد خام).</span></div>
+<div class="form-group tooltip"><label data-i18n="h25">أصول متداولة أخرى</label><input data-i18n-attr="placeholder:h20" id="otherCurrentAssets" placeholder="مثال: 100000" type="number"/><span class="tooltiptext" data-i18n="h26">مدينون، استثمارات قصيرة، إلخ.</span></div>
+<div class="form-group tooltip"><label data-i18n="h27">الأصول الثابتة</label><input data-i18n-attr="placeholder:h28" id="fixedAssets" placeholder="مثال: 500000" type="number"/><span class="tooltiptext" data-i18n="h29">مباني، آلات، معدات.</span></div>
+<div class="form-group tooltip"><label data-i18n="h30">الخصوم المتداولة</label><input data-i18n-attr="placeholder:h31" id="currentLiabilities" placeholder="مثال: 300000" type="number"/><span class="tooltiptext" data-i18n="h32">ديون مستحقة خلال عام.</span></div>
+<div class="form-group tooltip"><label data-i18n="h33">الخصوم طويلة الأجل</label><input data-i18n-attr="placeholder:h23" id="longTermLiabilities" placeholder="مثال: 200000" type="number"/><span class="tooltiptext" data-i18n="h34">قروض طويلة الأجل، سندات.</span></div>
+</div>
+<!-- قائمة الدخل والتدفقات -->
+<div>
+<div class="section-title-sm" data-i18n="h35">📈 قائمة الدخل والتدفقات</div>
+<div class="form-group tooltip"><label data-i18n="h36">الإيرادات (المبيعات)</label><input data-i18n-attr="placeholder:h37" id="revenue" placeholder="مثال: 2000000" type="number"/><span class="tooltiptext" data-i18n="h38">إجمالي المبيعات (نقدي وآجل).</span></div>
+<div class="form-group tooltip"><label data-i18n="h39">تكلفة المبيعات</label><input data-i18n-attr="placeholder:h40" id="cogs" placeholder="مثال: 1200000" type="number"/><span class="tooltiptext" data-i18n="h41">تكلفة البضاعة المباعة.</span></div>
+<div class="form-group tooltip"><label data-i18n="h42">المصاريف التشغيلية</label><input data-i18n-attr="placeholder:h43" id="operatingExpenses" placeholder="مثال: 400000" type="number"/><span class="tooltiptext" data-i18n="h44">مصاريف البيع، الإدارية، التسويق، إلخ.</span></div>
+<div class="form-group tooltip"><label data-i18n="h45">مصروفات الفائدة</label><input data-i18n-attr="placeholder:h46" id="interestExpense" placeholder="مثال: 50000" type="number"/><span class="tooltiptext" data-i18n="h47">الفائدة على القروض.</span></div>
+<div class="form-group tooltip"><label data-i18n="h48">نسبة الضريبة (%)</label><input data-i18n-attr="placeholder:h49" id="taxRate" placeholder="مثال: 25" type="number" value="25"/><span class="tooltiptext" data-i18n="h50">نسبة ضريبة الدخل (%).</span></div>
+<div class="form-group tooltip"><label data-i18n="h51">المبيعات الآجلة (اختياري)</label><input data-i18n-attr="placeholder:h52" id="creditSales" placeholder="اترك فارغاً = الإيرادات" type="number"/><span class="tooltiptext" data-i18n="h53">المبيعات التي لم تقبض نقداً بعد. إذا ترك فارغاً يفترض الإيرادات.</span></div>
+<div class="form-group tooltip"><label data-i18n="h54">حسابات المدينين (A/R)</label><input data-i18n-attr="placeholder:h55" id="receivables" placeholder="مثال: 150000" type="number"/><span class="tooltiptext" data-i18n="h56">المبالغ المستحقة على العملاء.</span></div>
+<div class="form-group tooltip"><label data-i18n="h57">حسابات الدائنين (A/P)</label><input data-i18n-attr="placeholder:h20" id="payables" placeholder="مثال: 100000" type="number"/><span class="tooltiptext" data-i18n="h58">المبالغ المستحقة للموردين.</span></div>
+</div>
+</div>
+<button class="btn-calculate" id="calculateBtn"><i class="fas fa-calculator"></i> <fg-t data-i18n="h59">احسب النسب المالية</fg-t></button>
+<div class="results-section" id="resultsSection" style="display:none;">
+<div class="action-bar">
+<button class="btn-export word" id="exportWordBtn"><i class="fas fa-file-word"></i> Word</button>
+<button class="btn-export excel" id="exportExcelBtn"><i class="fas fa-file-excel"></i> <fg-t data-i18n="h60">Excel شامل</fg-t></button>
+</div>
+<div class="results-grid" id="summaryCards"></div>
+<div class="table-container" id="ratiosTable"></div>
+<div class="chart-grid">
+<div class="chart-container"><canvas id="radarChart"></canvas></div>
+<div class="chart-container"><canvas id="barsChart"></canvas></div>
+</div>
+<div class="result-card" id="recommendations" style="text-align:right;"></div>
+</div>
+<div id="initialMessage" style="margin-top:1rem;color:var(--text-muted);text-align:center;">
+<i class="fas fa-robot" style="color:var(--accent-soft);"></i> <fg-t data-i18n="h61">سيتم عرض النتائج بعد الضغط على زر الحساب</fg-t>
+        </div>
+</div>
+</div>
+<button class="calc-floating-btn" id="calculatorBtn"><i class="fas fa-calculator"></i> <fg-t data-i18n="h63">حاسبة</fg-t></button>
+<!-- نافذة الآلة الحاسبة -->
+<div class="modal" id="calculatorModal">
+<div class="modal-content">
+<div class="modal-header">
+<span class="close" id="modalClose">×</span>
+<h2><i class="fas fa-calculator" style="color:#cfa776;"></i> <fg-t data-i18n="h65">آلة حاسبة</fg-t></h2>
+</div>
+<div class="modal-body">
+<input class="calc-display" id="calcDisplay" readonly="" type="text"/>
+<div class="calc-buttons">
+<button class="calc-btn" data-val="9">9</button>
+<button class="calc-btn" data-val="8">8</button>
+<button class="calc-btn" data-val="7">7</button>
+<button class="calc-btn operator" data-val="/">÷</button>
+<button class="calc-btn" data-val="6">6</button>
+<button class="calc-btn" data-val="5">5</button>
+<button class="calc-btn" data-val="4">4</button>
+<button class="calc-btn operator" data-val="*">×</button>
+<button class="calc-btn" data-val="3">3</button>
+<button class="calc-btn" data-val="2">2</button>
+<button class="calc-btn" data-val="1">1</button>
+<button class="calc-btn operator" data-val="-">-</button>
+<button class="calc-btn" data-val="C">C</button>
+<button class="calc-btn" data-val="0">0</button>
+<button class="calc-btn" data-val=".">.</button>
+<button class="calc-btn operator" data-val="+">+</button>
+<button class="calc-btn" data-val="⌫">⌫</button>
+<button class="calc-btn equals" data-val="=" style="grid-column:span 3;">=</button>
+</div>
+</div>
+</div>
+</div>
+<script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+
+</body>
+</html>
