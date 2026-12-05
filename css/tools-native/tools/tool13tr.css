@@ -1,0 +1,86 @@
+/* مولَّد تلقائياً من css/tools/tool13tr.css بواسطة dev/erp-tools/scope-tool-css.js — لا تعدله يدوياً */
+/* مكونات خاصة بالأداة tool13tr */
+
+
+.fg-tool-host {
+    /* ═══ لوحة الألوان الموحدة — عدّل هنا لتغيير هوية المنصة كاملة ═══ */
+    --gold: #cfa776;
+    --gold-deep: #b48554;
+    --gold-bright: #d4b15a;
+    --bg: #0b0e17;
+    --bg-2: #121824;
+    --text: #f0f4fa;
+    --text-muted: #b8c5dc;   /* مفتّح عن السابق لتحسين تباين النصوص الصغيرة */
+    --danger: #dc3545;
+    --danger-soft: #f87171;
+    --success: #28a745;
+    --warning: #ffc107;
+    /* ═══ مقياس الانحناء الموحد (4 قيم فقط) ═══ */
+    --radius-xs: 4px;
+    --radius-sm: 10px;
+    --radius-md: 20px;
+    --radius-lg: 30px;
+    --radius-xl: 40px;
+}
+
+.fg-tool-host .calculator-card, .fg-tool-host .result-card, .fg-tool-host .chart-container, .fg-tool-host canvas, .fg-tool-host .btn-primary, .fg-tool-host .btn-add, .fg-tool-host .btn-export, .fg-tool-host .currency-row, .fg-tool-host .calc-floating-btn, .fg-tool-host .shift-row, .fg-tool-host .remove-shift, .fg-tool-host .suggestion-box, .fg-tool-host .alert, .fg-tool-host .results-grid, .fg-tool-host .featured-badge, .fg-tool-host .floating-shape, .fg-tool-host .form-group input, .fg-tool-host .form-group select {
+    transform: none !important;
+    -webkit-transform: none !important;
+    will-change: auto !important;
+    backface-visibility: visible !important;
+    -webkit-backface-visibility: visible !important;
+    animation: none !important;
+    transition: none !important;
+}
+.fg-tool-host .btn-primary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(0.8 * var(--trem));
+    width: 100%;
+    padding: calc(1.2 * var(--trem));
+    border-radius: var(--radius-xl);
+    background: rgba(180,133,84,0.18);
+    border: 2px solid rgba(180,133,84,0.25);
+    color: var(--gold);
+    font-weight: 900;
+    font-size: calc(1.2 * var(--trem));
+    cursor: pointer;
+    margin: calc(1.5 * var(--trem)) 0;
+    font-family: var(--f-body);
+}
+.fg-tool-host .btn-primary:hover {
+    background: rgba(180,133,84,0.35);
+    border-color: var(--gold-deep);
+}
+.fg-tool-host .btn-primary:active {
+    transform: scale(0.97);
+}
+.fg-tool-host .suggestion-box ul, .fg-tool-host .suggestion-box p {
+    color: var(--text-muted);
+    font-size: calc(0.9 * var(--trem));
+    padding-right: calc(1.2 * var(--trem));
+}
+@media (min-width: 1024px) {
+    .fg-tool-host .calculator-card {
+    padding: calc(2 * var(--trem)) calc(2.5 * var(--trem));
+}
+}
+@media (min-width: 1024px) {
+    .fg-tool-host .calculator-card h2 {
+    font-size: calc(2 * var(--trem));
+}
+}
+@media (min-width: 1024px) {
+    .fg-tool-host .btn-primary {
+    font-size: calc(1.3 * var(--trem));
+    padding: calc(1.2 * var(--trem));
+}
+}
+@media (max-width: 768px) {
+    .fg-tool-host .btn-primary {
+    font-size: calc(0.95 * var(--trem));
+    padding: calc(0.8 * var(--trem));
+    margin: calc(1 * var(--trem)) 0;
+}
+}

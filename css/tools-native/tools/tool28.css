@@ -1,0 +1,90 @@
+/* مولَّد تلقائياً من css/tools/tool28.css بواسطة dev/erp-tools/scope-tool-css.js — لا تعدله يدوياً */
+/* مكوّنات خاصة بأداة tool28 فقط — الباقي موحّد في tools-common.css */
+
+
+.fg-tool-host {
+    /* ═══ لوحة الألوان الموحدة — عدّل هنا لتغيير هوية المنصة كاملة ═══ */
+    --gold: #cfa776;
+    --gold-deep: #b48554;
+    --gold-bright: #d4b15a;
+    --bg: #0b0e17;
+    --bg-2: #121824;
+    --text: #f0f4fa;
+    --text-muted: #b8c5dc;   /* مفتّح عن السابق لتحسين تباين النصوص الصغيرة */
+    --danger: #dc3545;
+    --danger-soft: #f87171;
+    --success: #28a745;
+    --warning: #ffc107;
+    /* ═══ مقياس الانحناء الموحد (4 قيم فقط) ═══ */
+    --radius-xs: 4px;
+    --radius-sm: 10px;
+    --radius-md: 20px;
+    --radius-lg: 30px;
+    --radius-xl: 40px;
+}
+
+.fg-tool-host .calc-box, .fg-tool-host .result-card, .fg-tool-host .chart-container, .fg-tool-host canvas, .fg-tool-host .table-container, .fg-tool-host .btn-calculate, .fg-tool-host .chart-card, .fg-tool-host .scenario-card, .fg-tool-host .collapsible, .fg-tool-host .hero-mini, .fg-tool-host .currency-row, .fg-tool-host .featured-badge, .fg-tool-host .floating-shape, .fg-tool-host .calc-floating-btn, .fg-tool-host .scenario-grid, .fg-tool-host .base-data-grid, .fg-tool-host .results-comparison, .fg-tool-host .summary-table, .fg-tool-host .export-word-btn, .fg-tool-host .export-excel-full-btn {
+    transform: none !important;
+    -webkit-transform: none !important;
+    will-change: auto !important;
+    backface-visibility: visible !important;
+    -webkit-backface-visibility: visible !important;
+    animation: none !important;
+    transition: none !important;
+}
+.fg-tool-host .scenario-card h4 i {
+    color: var(--gold);
+    margin-left: calc(0.3 * var(--trem));
+}
+.fg-tool-host .scenario-card .field-row {
+    display: flex;
+    gap: calc(0.5 * var(--trem));
+    align-items: center;
+    flex-wrap: wrap;
+}
+.fg-tool-host .scenario-card .field-row .field {
+    flex: 1;
+    min-width: 80px;
+    display: flex;
+    flex-direction: column;
+    gap: calc(0.2 * var(--trem));
+}
+.fg-tool-host .scenario-card .field-row .field label {
+    font-size: calc(0.75 * var(--trem));
+    color: var(--text-muted);
+    font-weight: 600;
+}
+.fg-tool-host .scenario-card .field-row .field input {
+    width: 100%;
+    padding: calc(0.4 * var(--trem)) calc(0.6 * var(--trem));
+    background: var(--tk5);
+    border: 1px solid rgba(180,133,84,0.2);
+    border-radius: var(--radius-md);
+    color: var(--text);
+    font-size: calc(0.9 * var(--trem));
+}
+.fg-tool-host .scenario-card .field-row .field input:focus {
+    outline: none;
+    border-color: var(--gold-deep);
+    box-shadow: 0 0 0 3px rgba(180,133,84,0.15);
+}
+.fg-tool-host .result-card .change {
+    font-size: calc(0.8 * var(--trem));
+    font-weight: 700;
+    margin-top: calc(0.2 * var(--trem));
+}
+.fg-tool-host .highlight {
+    background: rgba(180,133,84,0.08);
+    font-weight: 700;
+    color: var(--gold);
+}
+@media (max-width: 768px) {
+    .fg-tool-host .scenario-card .field-row {
+    flex-direction: column;
+}
+}
+@media (max-width: 768px) {
+    .fg-tool-host .scenario-card .field-row .field {
+    min-width: 100%;
+}
+}

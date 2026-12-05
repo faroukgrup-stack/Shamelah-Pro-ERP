@@ -1,0 +1,58 @@
+/* مولَّد تلقائياً من css/tools/tool20en.css بواسطة dev/erp-tools/scope-tool-css.js — لا تعدله يدوياً */
+/* مكونات خاصة بالأداة tool20en */
+
+
+.fg-tool-host {
+    /* ═══ لوحة الألوان الموحدة — عدّل هنا لتغيير هوية المنصة كاملة ═══ */
+    --gold: #cfa776;
+    --gold-deep: #b48554;
+    --gold-bright: #d4b15a;
+    --bg: #0b0e17;
+    --bg-2: #121824;
+    --text: #f0f4fa;
+    --text-muted: #b8c5dc;   /* مفتّح عن السابق لتحسين تباين النصوص الصغيرة */
+    --danger: #dc3545;
+    --danger-soft: #f87171;
+    --success: #28a745;
+    --warning: #ffc107;
+    /* ═══ مقياس الانحناء الموحد (4 قيم فقط) ═══ */
+    --radius-xs: 4px;
+    --radius-sm: 10px;
+    --radius-md: 20px;
+    --radius-lg: 30px;
+    --radius-xl: 40px;
+}
+
+.fg-tool-host .calc-box, .fg-tool-host .result-card, .fg-tool-host .chart-container, .fg-tool-host canvas, .fg-tool-host .table-container, .fg-tool-host .btn-calculate, .fg-tool-host .chart-card, .fg-tool-host .scenario-card, .fg-tool-host .collapsible, .fg-tool-host .hero-mini, .fg-tool-host .currency-row, .fg-tool-host .featured-badge, .fg-tool-host .floating-shape, .fg-tool-host .calc-floating-btn, .fg-tool-host .personal-info, .fg-tool-host .question-item, .fg-tool-host .domain-section, .fg-tool-host .progress-area, .fg-tool-host .modal-overlay, .fg-tool-host .modal-container, .fg-tool-host .export-word-btn, .fg-tool-host .export-excel-full-btn {
+    transform: none !important;
+    -webkit-transform: none !important;
+    will-change: auto !important;
+    backface-visibility: visible !important;
+    -webkit-backface-visibility: visible !important;
+    animation: none !important;
+    transition: none !important;
+}
+.fg-tool-host .modal-overlay.active {
+    visibility: visible;
+    opacity: 1;
+}
+@media (min-width: 1024px) {
+}
+@media (max-width: 768px) {
+}
+@media (max-width: 768px) {
+}
+@media (max-width: 768px) {
+    .fg-tool-host .action-row .result-btn, .fg-tool-host .action-row .export-word-btn, .fg-tool-host .action-row .export-excel-full-btn {
+    width: 100%;
+    max-width: none;
+}
+}
+@media (max-width: 768px) {
+    .fg-tool-host .export-container .export-word-btn, .fg-tool-host .export-container .export-excel-full-btn {
+    max-width: none;
+    width: 100%;
+}
+}
+@media (max-width: 400px) {
+}

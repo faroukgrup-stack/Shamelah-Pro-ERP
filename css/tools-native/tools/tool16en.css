@@ -1,0 +1,107 @@
+/* مولَّد تلقائياً من css/tools/tool16en.css بواسطة dev/erp-tools/scope-tool-css.js — لا تعدله يدوياً */
+/* مكونات خاصة بالأداة tool16en */
+
+
+.fg-tool-host {
+    /* ═══ لوحة الألوان الموحدة — عدّل هنا لتغيير هوية المنصة كاملة ═══ */
+    --gold: #cfa776;
+    --gold-deep: #b48554;
+    --gold-bright: #d4b15a;
+    --bg: #0b0e17;
+    --bg-2: #121824;
+    --text: #f0f4fa;
+    --text-muted: #b8c5dc;   /* مفتّح عن السابق لتحسين تباين النصوص الصغيرة */
+    --danger: #dc3545;
+    --danger-soft: #f87171;
+    --success: #28a745;
+    --warning: #ffc107;
+    /* ═══ مقياس الانحناء الموحد (4 قيم فقط) ═══ */
+    --radius-xs: 4px;
+    --radius-sm: 10px;
+    --radius-md: 20px;
+    --radius-lg: 30px;
+    --radius-xl: 40px;
+}
+
+.fg-tool-host .calculator, .fg-tool-host .history-panel, .fg-tool-host .header-bar, .fg-tool-host .result-card, .fg-tool-host .btn, .fg-tool-host .btn-export, .fg-tool-host .btn-calc, .fg-tool-host .calc-container, .fg-tool-host .screen-container, .fg-tool-host .buttons-grid, .fg-tool-host .table-container, .fg-tool-host .floating-shape, .fg-tool-host .calc-floating-btn, .fg-tool-host .btn-export-excel, .fg-tool-host .btn-export-word, .fg-tool-host .export-loading {
+    transform: none !important;
+    -webkit-transform: none !important;
+    will-change: auto !important;
+    backface-visibility: visible !important;
+    -webkit-backface-visibility: visible !important;
+    animation: none !important;
+    transition: none !important;
+}
+.fg-tool-host .calculator {
+    flex: 0 0 340px;
+    background: var(--tk4);
+    backdrop-filter: blur(10px);
+    border: 2px solid rgba(180,133,84,0.15);
+    border-radius: var(--radius-md);
+    padding: calc(1 * var(--trem));
+    box-shadow: 0 15px 35px -10px rgba(0,0,0,0.5);
+    display: flex;
+    flex-direction: column;
+}
+.fg-tool-host .btn {
+    background: rgba(180,133,84,0.08);
+    border: 1px solid rgba(180,133,84,0.12);
+    border-radius: var(--radius-sm);
+    font-family: var(--f-body);
+    font-size: calc(0.85 * var(--trem));
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    padding: calc(0.4 * var(--trem)) 0;
+}
+.fg-tool-host .btn:hover {
+    background: rgba(180,133,84,0.2);
+    border-color: var(--gold-deep);
+    color: var(--tk21);
+}
+.fg-tool-host .btn:active {
+    transform: scale(0.95);
+}
+.fg-tool-host .badge {
+    display: inline-block;
+    padding: calc(0.15 * var(--trem)) calc(0.4 * var(--trem));
+    border-radius: var(--radius-xs);
+    font-size: calc(0.65 * var(--trem));
+    font-weight: 700;
+    font-family: var(--f-body);
+}
+@media (min-width: 1024px) {
+    .fg-tool-host .btn {
+    font-size: calc(0.95 * var(--trem));
+    padding: calc(0.5 * var(--trem)) 0;
+}
+}
+@media (max-width: 768px) {
+    .fg-tool-host .calculator {
+    flex: none;
+    width: 100%;
+    max-width: 400px;
+    padding: calc(0.8 * var(--trem));
+}
+}
+@media (max-width: 768px) {
+    .fg-tool-host .btn {
+    font-size: calc(0.75 * var(--trem));
+    padding: calc(0.35 * var(--trem)) 0;
+}
+}
+@media (max-width: 400px) {
+    .fg-tool-host .calculator {
+    padding: calc(0.5 * var(--trem));
+}
+}
+@media (max-width: 400px) {
+    .fg-tool-host .btn {
+    font-size: calc(0.65 * var(--trem));
+    padding: calc(0.25 * var(--trem)) 0;
+}
+}

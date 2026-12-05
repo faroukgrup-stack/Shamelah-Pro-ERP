@@ -1,0 +1,78 @@
+/* مولَّد تلقائياً من css/tools/tool26.css بواسطة dev/erp-tools/scope-tool-css.js — لا تعدله يدوياً */
+/* مكوّنات خاصة بأداة tool26 فقط — الباقي موحّد في tools-common.css */
+
+
+.fg-tool-host {
+    /* ═══ لوحة الألوان الموحدة — عدّل هنا لتغيير هوية المنصة كاملة ═══ */
+    --gold: #cfa776;
+    --gold-deep: #b48554;
+    --gold-bright: #d4b15a;
+    --bg: #0b0e17;
+    --bg-2: #121824;
+    --text: #f0f4fa;
+    --text-muted: #b8c5dc;   /* مفتّح عن السابق لتحسين تباين النصوص الصغيرة */
+    --danger: #dc3545;
+    --danger-soft: #f87171;
+    --success: #28a745;
+    --warning: #ffc107;
+    /* ═══ مقياس الانحناء الموحد (4 قيم فقط) ═══ */
+    --radius-xs: 4px;
+    --radius-sm: 10px;
+    --radius-md: 20px;
+    --radius-lg: 30px;
+    --radius-xl: 40px;
+}
+
+.fg-tool-host .calc-box, .fg-tool-host .result-card, .fg-tool-host .chart-container, .fg-tool-host canvas, .fg-tool-host .table-container, .fg-tool-host .btn-calculate, .fg-tool-host .chart-card, .fg-tool-host .scenario-card, .fg-tool-host .collapsible, .fg-tool-host .hero-mini, .fg-tool-host .currency-row, .fg-tool-host .featured-badge, .fg-tool-host .floating-shape, .fg-tool-host .calc-floating-btn {
+    transform: none !important;
+    -webkit-transform: none !important;
+    will-change: auto !important;
+    backface-visibility: visible !important;
+    -webkit-backface-visibility: visible !important;
+    animation: none !important;
+    transition: none !important;
+}
+.fg-tool-host .cashflow-row .field {
+    display: flex;
+    flex-direction: column;
+    gap: calc(0.2 * var(--trem));
+    flex: 1;
+    min-width: 80px;
+}
+.fg-tool-host .cashflow-row .field label {
+    font-size: calc(0.7 * var(--trem));
+    color: var(--text-muted);
+}
+.fg-tool-host .cashflow-row .field input {
+    width: 100%;
+    padding: calc(0.4 * var(--trem)) calc(0.6 * var(--trem));
+    background: var(--tk5);
+    border: 1px solid rgba(180,133,84,0.2);
+    border-radius: var(--radius-md);
+    color: var(--text);
+    font-size: calc(0.85 * var(--trem));
+}
+.fg-tool-host .cashflow-row .field input:focus {
+    outline: none;
+    border-color: var(--gold-deep);
+    box-shadow: 0 0 0 3px rgba(180,133,84,0.15);
+}
+.fg-tool-host .btn-sm.danger {
+    background: rgba(220,53,69,0.15);
+    color: var(--danger-soft);
+    border-color: rgba(220,53,69,0.3);
+}
+.fg-tool-host .btn-sm.danger:hover {
+    background: rgba(220,53,69,0.3);
+    color: var(--tk21);
+}
+@media (min-width: 1024px) {
+    .fg-tool-host .cashflow-row .field {
+    min-width: 120px;
+}
+}
+@media (max-width: 768px) {
+    .fg-tool-host .cashflow-row .field {
+    min-width: 100%;
+}
+}

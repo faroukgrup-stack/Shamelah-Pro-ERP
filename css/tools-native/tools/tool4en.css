@@ -1,0 +1,144 @@
+/* مولَّد تلقائياً من css/tools/tool4en.css بواسطة dev/erp-tools/scope-tool-css.js — لا تعدله يدوياً */
+/* مكونات خاصة بالأداة tool4en */
+
+
+.fg-tool-host {
+    /* ═══ لوحة الألوان الموحدة — عدّل هنا لتغيير هوية المنصة كاملة ═══ */
+    --gold: #cfa776;
+    --gold-deep: #b48554;
+    --gold-bright: #d4b15a;
+    --bg: #0b0e17;
+    --bg-2: #121824;
+    --text: #f0f4fa;
+    --text-muted: #b8c5dc;   /* مفتّح عن السابق لتحسين تباين النصوص الصغيرة */
+    --danger: #dc3545;
+    --danger-soft: #f87171;
+    --success: #28a745;
+    --warning: #ffc107;
+    /* ═══ مقياس الانحناء الموحد (4 قيم فقط) ═══ */
+    --radius-xs: 4px;
+    --radius-sm: 10px;
+    --radius-md: 20px;
+    --radius-lg: 30px;
+    --radius-xl: 40px;
+}
+
+.fg-tool-host .calculator-card, .fg-tool-host .result-card, .fg-tool-host .chart-container, .fg-tool-host canvas, .fg-tool-host .table-container, .fg-tool-host .btn-primary, .fg-tool-host .btn-add, .fg-tool-host .btn-export, .fg-tool-host .section, .fg-tool-host .currency-row, .fg-tool-host .calc-floating-btn, .fg-tool-host .competitor-row, .fg-tool-host .channel-row, .fg-tool-host .remove-btn, .fg-tool-host .suggestion-box, .fg-tool-host .alert, .fg-tool-host .results-grid, .fg-tool-host .settings-overlay, .fg-tool-host .settings-card, .fg-tool-host .form-group input, .fg-tool-host .form-group select {
+    transform: none !important;
+    -webkit-transform: none !important;
+    will-change: auto !important;
+    backface-visibility: visible !important;
+    -webkit-backface-visibility: visible !important;
+    animation: none !important;
+    transition: none !important;
+}
+.fg-tool-host .section {
+    background: var(--tk8);
+    border: 1px solid rgba(180,133,84,0.08);
+    border-radius: var(--radius-md);
+    padding: calc(0.8 * var(--trem));
+    margin-bottom: calc(0.6 * var(--trem));
+}
+.fg-tool-host .section h3 {
+    color: var(--gold);
+    margin-bottom: calc(0.5 * var(--trem));
+    font-weight: 900;
+    font-size: calc(1 * var(--trem));
+    border-bottom: 1px dashed rgba(180,133,84,0.1);
+    padding-bottom: calc(0.3 * var(--trem));
+}
+.fg-tool-host .section h3 i {
+    color: var(--gold);
+    margin-right: calc(0.3 * var(--trem));
+}
+.fg-tool-host label {
+    display: block;
+    margin-bottom: calc(0.1 * var(--trem));
+    font-weight: 700;
+    color: var(--gold);
+    font-size: calc(0.75 * var(--trem));
+}
+.fg-tool-host label i {
+    color: var(--gold);
+    margin-right: calc(0.2 * var(--trem));
+}
+.fg-tool-host input, .fg-tool-host select, .fg-tool-host textarea {
+    width: 100%;
+    padding: calc(0.4 * var(--trem)) calc(0.7 * var(--trem));
+    border: 1px solid rgba(180,133,84,0.12);
+    border-radius: var(--radius-md);
+    background: var(--tk23);
+    color: var(--text);
+    font-family: var(--f-body);
+    font-size: calc(0.85 * var(--trem));
+}
+.fg-tool-host input:focus, .fg-tool-host select:focus, .fg-tool-host textarea:focus {
+    outline: none;
+    border-color: var(--gold-deep);
+    box-shadow: 0 0 0 2px rgba(180,133,84,0.12);
+    background: var(--tk30);
+}
+.fg-tool-host textarea {
+    min-height: 50px;
+    resize: vertical;
+}
+.fg-tool-host .btn-primary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(0.6 * var(--trem));
+    width: 100%;
+    padding: calc(0.8 * var(--trem));
+    border-radius: var(--radius-xl);
+    background: rgba(180,133,84,0.15);
+    border: 1px solid rgba(180,133,84,0.2);
+    color: var(--gold);
+    font-weight: 900;
+    font-size: calc(1 * var(--trem));
+    cursor: pointer;
+    margin: calc(1 * var(--trem)) 0;
+    font-family: var(--f-body);
+}
+.fg-tool-host .btn-primary:hover {
+    background: rgba(180,133,84,0.3);
+    border-color: var(--gold-deep);
+}
+.fg-tool-host .btn-primary:active {
+    transform: scale(0.97);
+}
+.fg-tool-host .btn-export.pdf {
+    background: rgba(220,53,69,0.10);
+    border-color: var(--danger);
+    color: var(--danger-soft);
+}
+.fg-tool-host .btn-export.pdf:hover {
+    background: rgba(220,53,69,0.2);
+}
+@media (max-width: 768px) {
+    .fg-tool-host .section {
+    padding: calc(0.6 * var(--trem));
+}
+}
+@media (max-width: 768px) {
+    .fg-tool-host .section h3 {
+    font-size: calc(0.95 * var(--trem));
+}
+}
+@media (max-width: 768px) {
+    .fg-tool-host label {
+    font-size: calc(0.7 * var(--trem));
+}
+}
+@media (max-width: 768px) {
+    .fg-tool-host input, .fg-tool-host select, .fg-tool-host textarea {
+    font-size: calc(0.8 * var(--trem));
+    padding: calc(0.35 * var(--trem)) calc(0.6 * var(--trem));
+}
+}
+@media (max-width: 768px) {
+    .fg-tool-host .btn-primary {
+    font-size: calc(0.9 * var(--trem));
+    padding: calc(0.7 * var(--trem));
+    margin: calc(0.8 * var(--trem)) 0;
+}
+}
