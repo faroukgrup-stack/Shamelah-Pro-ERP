@@ -219,7 +219,11 @@ function portalMode() { return false; }
 function nextPage() {
     const n = new URLSearchParams(location.search).get('next') || '';
     const base = n.split('#')[0];
-    return ERP_PAGES.indexOf(base) >= 0 ? n : 'app.html';
+    if (ERP_PAGES.indexOf(base) >= 0) return n;
+    // الشاشة الواحدة: اختيار الصفة يحدد التطبيق الذي يفتح بعد الدخول
+    let entry = 'app.html';
+    try { const e = localStorage.getItem('sp_entry'); if (e === 'driver') entry = 'driver.html'; else if (e === 'warehouse') entry = 'warehouse.html'; } catch (err) {}
+    return entry;
 }
 function goErp() { location.replace(nextPage()); }
 
