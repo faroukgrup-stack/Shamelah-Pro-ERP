@@ -1,5 +1,5 @@
 // 1. تغيير رقم الإصدار هنا في كل مرة تعدل فيها الموقع (v1, v2, v3...)
-const CACHE_NAME = 'shamelah-pro-v8.2.0'; // الشاملة برو: المنصة + البرنامج في كاش واحد
+const CACHE_NAME = 'shamelah-pro-v8.3.0'; // الشاملة برو: المنصة + البرنامج في كاش واحد
 
 const ASSETS = [
   './',
@@ -96,7 +96,7 @@ const ASSETS = [
   './js/tools/tool32.js',
   // الشاملة برو (البرنامج ERP)
   './app.html', './warehouse.html', './driver.html', './store.html', './Shamelah-Pro.html',
-  './css/fonts.css', './css/shamelah.css', './vendor/fa/css/all.min.css',
+  './css/fonts.css', './css/shamelah.css', './css/mobile.css', './vendor/fa/css/all.min.css',
   './css/fg-dock.css', './css/tool-host.css', './js/fg-dock.js', './js/sp/toolhost.js',
   './css/tools-native/tools-theme.css', './css/tools-native/tools-common.css', './css/tools-native/tools-common-en.css', './css/tools-native/tools-common-tr.css',
   './css/tools-native/tools-overrides.css', './css/tools-native/tools-overrides-en.css', './css/tools-native/tools-overrides-tr.css',
