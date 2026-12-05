@@ -391,8 +391,19 @@ const DB = {
       if (error) throw new Error(error.message); return data;
     },
     async createUser({ email, username, password, profile }) {
-      const { data, error } = await this.client().functions.invoke('create-staff', { body: { email, username, password, profile } });
-      if (error) throw new Error(await fnError(error));
+      const invoke = () => this.client().functions.invoke('create-staff', { body: { email, username, password, profile } });
+      let { data, error } = await invoke();
+      let msg = error ? await fnError(error) : (data && data.error) || '';
+      // إن رفض الخادم الجلسة: جدّد التوكن ثم أعد المحاولة مرة واحدة (توكن منتهي/قديم)
+      if (/جلسة|session|jwt|token/i.test(msg) && !(data && data.profile)) {
+        try {
+          const rf = await this.client().auth.refreshSession();
+          if (rf && rf.error) { await this.client().auth.signOut().catch(() => {}); throw new Error('انتهت الجلسة. سجّل الخروج ثم الدخول من جديد وأعد المحاولة'); }
+          ({ data, error } = await invoke());
+          msg = error ? await fnError(error) : (data && data.error) || '';
+        } catch (e) { throw e; }
+      }
+      if (error) throw new Error(msg);
       if (data && data.error) throw new Error(data.error);
       await this.fetchAll('users_profiles');
       return [data.profile];

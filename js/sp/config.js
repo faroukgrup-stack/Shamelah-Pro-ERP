@@ -8,7 +8,7 @@
   window.SP_CONFIG = {
     APP_NAME: 'Shamelah Pro',
     APP_NAME_AR: 'الشاملة برو',
-    APP_VERSION: '8.3.1',
+    APP_VERSION: '8.3.2',
     SUPABASE_URL: F.SUPABASE_URL,
     SUPABASE_ANON_KEY: F.SUPABASE_ANON_KEY,
     FUNCTIONS_URL: (F.SUPABASE_URL || '') + '/functions/v1',
