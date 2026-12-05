@@ -17,7 +17,23 @@
   }));
   const nowIso = () => new Date().toISOString();
 
-  const DB = {
+    // رسالة خطأ مفهومة من دوال Edge (تقرأ جسم الرد بدل "non-2xx" فقط)
+  async function fnError(error) {
+    let msg = (error && error.message) || String(error || '');
+    try {
+      const ctx = error && error.context;
+      if (ctx && typeof ctx.json === 'function') {
+        const body = await ctx.json();
+        if (body && (body.error || body.message)) msg = body.error || body.message;
+      }
+    } catch (e) {}
+    if (/Failed to send a request|Failed to fetch|non-2xx|404/i.test(msg) && /create-staff|Edge Function/i.test(msg)) {
+      msg = 'دالة الخادم create-staff غير منشورة أو غير متاحة. انشرها من مجلد المشروع: supabase functions deploy create-staff';
+    }
+    return msg;
+  }
+
+const DB = {
     mode: C.DEMO ? 'demo' : 'supabase',
     cache: {}, company: null, profile: null, user: null, ver: 0, sb: null, ready: false,
     uuid, nowIso
@@ -376,7 +392,8 @@
     },
     async createUser({ email, username, password, profile }) {
       const { data, error } = await this.client().functions.invoke('create-staff', { body: { email, username, password, profile } });
-      if (error || (data && data.error)) throw new Error((data && data.error) || error.message);
+      if (error) throw new Error(await fnError(error));
+      if (data && data.error) throw new Error(data.error);
       await this.fetchAll('users_profiles');
       return [data.profile];
     },

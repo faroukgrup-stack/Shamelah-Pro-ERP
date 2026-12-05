@@ -212,18 +212,19 @@
     const H5 = window.Html5Qrcode; if (!H5) throw new Error(t('مكتبة الكاميرا غير متاحة'));
     const h5 = new H5(elId, o.formats ? { formatsToSupport: o.formats, verbose: false } : undefined);
     const box = o.box || ((w, h) => { const s = Math.floor(Math.min(w, h) * 0.78); return { width: s, height: s }; });
-    const video = {
-      facingMode: { ideal: 'environment' },
-      width: { ideal: 1920 }, height: { ideal: 1080 },
-      advanced: [{ focusMode: 'continuous' }]
-    };
-    await h5.start(video, {
+    // مهم: html5-qrcode يقبل كائن كاميرا بمفتاح واحد فقط (facingMode أو deviceId).
+    // أي مفتاح إضافي (width/height/advanced) يرمي: cameraIdOrConfig should have exactly 1 key.
+    const cam = { facingMode: 'environment' };
+    await h5.start(cam, {
       fps: 12, qrbox: box, aspectRatio: o.aspect || 1.777, disableFlip: false,
       experimentalFeatures: { useBarCodeDetectorIfSupported: true }
     }, onCode, o.onErr || (() => {}));
-    // إعادة تأكيد التركيز المستمر بعد بدء البث (بعض أجهزة أندرويد تتجاهله في البداية)
-    const focus = async () => { try { await h5.applyVideoConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {} };
-    await focus(); setTimeout(focus, 1200);
+    // بعد بدء البث: تركيز مستمر ودقة أعلى عبر قيود الفيديو (تُتجاهل بهدوء إن لم يدعمها الجهاز)
+    const tune = async () => {
+      try { await h5.applyVideoConstraints({ facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
+      try { await h5.applyVideoConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
+    };
+    await tune(); setTimeout(tune, 1500);
     return h5;
   };
   UI.camTools = (h5, host, barId) => {

@@ -90,26 +90,44 @@
           ${st.cart.length ? st.cart.map((l, i) => `<div class="cart-line"><div><b style="font-size:.84rem" data-nt>${esc(l.name)}</b><div class="faint" style="font-size:.74rem">${U.n(l.price)}</div></div><div class="qty"><button onclick="SP.posQty(${i},-1)">-</button><b class="num">${l.qty}</b><button onclick="SP.posQty(${i},1)">+</button></div><b class="num">${U.n(l.qty * l.price)}</b></div>`).join('') : UI.empty('السلة فارغة', 'mascot-scan')}
           <div class="mt"><div class="row"><span class="faint" style="font-size:.82rem">${t('خصم')}</span><input class="in sm ltr" style="width:110px" type="number" value="${st.disc || 0}" onchange="SP.set('pos',{disc:+this.value||0})"></div>
           <div class="tot mt"><span>${t('المجموع')}</span><span>${U.money(c.subtotal)}</span></div><div class="tot"><span>${t('الضريبة المضمنة')}</span><span>${U.money(c.vat)}</span></div><div class="tot big"><span>${t('الإجمالي')}</span><span>${U.money(c.total)}</span></div></div>
-          <div class="mt">${UI.seg([['cash', 'نقداً'], ['card', 'بطاقة'], ['bank', 'تحويل'], ['credit', 'آجل']], st.pay, "SP.set('pos',{pay:'$'})")}</div>
-          ${st.pay === 'cash' ? `<div class="row mt"><span class="faint" style="font-size:.82rem">${t('المبلغ المستلم')}</span><input class="in ltr" id="posPaid" type="number" step="any" placeholder="${c.total}" oninput="document.getElementById('posChg').textContent=SPUtil.n(Math.max(0,(+this.value||0)-${c.total}))" style="flex:1"></div><div class="tot"><span>${t('الباقي للعميل')}</span><b id="posChg">0.00</b></div>` : ''}
-          ${st.pay === 'credit' && !cust ? `<div class="alert warn mt" style="font-size:.8rem"><i class="fas fa-circle-info"></i>${t('البيع الآجل يتطلب اختيار عميل')}</div>` : ''}
-          ${cust && st.pay === 'credit' && +cust.credit_limit > 0 && L.custBalance(cust.id) + c.total > +cust.credit_limit ? `<div class="alert bad mt" style="font-size:.8rem"><i class="fas fa-triangle-exclamation"></i>${t('تجاوز حد الائتمان للعميل')}</div>` : ''}
-          <button class="btn pri lg block mt" ${st.cart.length ? '' : 'disabled'} onclick="SP.posPay()"><i class="fas fa-check"></i>${t('إتمام البيع')}</button>
+          ${cust && +cust.credit_limit > 0 && L.custBalance(cust.id) + c.total > +cust.credit_limit ? `<div class="alert bad mt" style="font-size:.8rem"><i class="fas fa-triangle-exclamation"></i>${t('تجاوز حد الائتمان للعميل')}</div>` : ''}
+          <div class="alert info mt" style="font-size:.8rem"><i class="fas fa-cash-register"></i>${t('الدفع في نافذة منبثقة: تختار طريقة الدفع، ويُخصم المخزون من المستودع مباشرة.')}</div>
+          <button class="btn pri lg block mt" ${st.cart.length ? '' : 'disabled'} onclick="SP.posPay()"><i class="fas fa-cash-register"></i>${t('الدفع وإتمام البيع')}</button>
           <button class="btn block mt" ${st.cart.length ? '' : 'disabled'} onclick="SP.posQuote()"><i class="fas fa-file-signature"></i>${t('حفظ كعرض سعر')}</button></div></div>`;
     } });
   SP.posFilter = () => { const s = (SP.st.pos.s || '').toLowerCase(); document.querySelectorAll('#posGrid .pos-item').forEach((x) => x.classList.toggle('hide', s && !x.dataset.s.includes(s))); };
   SP.posAdd = (pid, q = 1) => { const st = SP.st.pos; const p = DB.get('products', pid); const cust = DB.get('customers', st.cust); const ex = st.cart.find((l) => l.product_id === pid); if (ex) ex.qty += q; else st.cart.push(L.lineFromProduct(p, q, cust && cust.price_list)); SP.render(); };
   SP.posQty = (i, d) => { const st = SP.st.pos; st.cart[i].qty += d; if (st.cart[i].qty <= 0) st.cart.splice(i, 1); SP.render(); };
   SP.posScan = () => UI.scanner({ title: 'مسح الأصناف إلى السلة', onCode: async (c) => { const f = L.findByCode(c); if (!f) return { ok: false, msg: 'رمز غير معروف' }; SP.posAdd(f.product.id); return { ok: true, msg: pName(f.product) }; } });
-  SP.posPay = async () => {
+  // الدفع في نقطة البيع: نافذة منبثقة لطريقة الدفع والمستودع ثم ترحيل البيع للمخزون
+  SP.posPay = () => {
     const st = SP.st.pos; const pos = DB.get('pos_points', st.pos) || {}; const cust = DB.get('customers', st.cust);
-    if (st.pay === 'credit' && !cust) return UI.toast('البيع الآجل يتطلب اختيار عميل', 'bad');
-    try {
-      const o = await L.createOrder({ source: 'pos', pos_id: pos.id, branch_id: pos.branch_id, warehouse_id: pos.warehouse_id || (L.mainWh() || {}).id, customer_id: cust ? cust.id : null, customer_name: cust ? cust.name : t('عميل نقدي'), rep_id: L.role() === 'sales_rep' ? L.myEmp() : null, lines: st.cart, discount: st.disc, payment_method: st.pay });
-      const inv = await L.completeSale(o, st.pay === 'credit' ? null : { amount: o.total, method: st.pay });
-      st.cart = []; st.disc = 0; SP.render(); UI.toast(t('تم البيع') + ' — ' + inv.no);
-      SP.showDoc('invoice', DB.get('invoices', inv.id));
-    } catch (e) { UI.err(e); }
+    if (!st.cart.length) return UI.toast(t('السلة فارغة'), 'bad');
+    const c = L.calc(st.cart, { discount: st.disc });
+    const wh = pos.warehouse_id || (L.mainWh() || {}).id;
+    const stores = L.stores().length ? L.stores() : [L.mainWh()].filter(Boolean);
+    UI.formModal({
+      title: t('الدفع وإتمام البيع') + ' — ' + U.money(c.total), icon: 'cash-register', size: 'sm',
+      top: `<div class="card" style="padding:10px"><div class="tot"><span>${t('المجموع')}</span><b class="num">${U.money(c.subtotal)}</b></div><div class="tot"><span>${t('الضريبة المضمنة')}</span><span class="num">${U.money(c.vat)}</span></div><div class="tot big"><span>${t('الإجمالي')}</span><b class="num">${U.money(c.total)}</b></div><div class="faint" style="font-size:.78rem;margin-top:6px">${t('العميل')}: ${esc(cust ? cust.name : t('عميل نقدي'))}</div></div>`,
+      fields: [
+        { k: 'method', t: 'طريقة الدفع', type: 'select', req: true, opts: [['cash', 'نقداً'], ['card', 'بطاقة'], ['bank', 'تحويل بنكي'], ['credit', 'آجل على حساب العميل']] },
+        { k: 'wh', t: 'المستودع الذي يُخصم منه', type: 'select', req: true, opts: stores.map((w) => [w.id, w.name]) },
+        { k: 'received', t: 'المبلغ المستلم من العميل', type: 'money' },
+        { k: 'note', t: 'ملاحظة', full: true }
+      ],
+      values: { method: cust ? 'cash' : 'cash', wh, received: c.total },
+      ok: t('تأكيد الدفع'),
+      save: async (v) => {
+        if (v.method === 'credit' && !cust) throw new Error(t('البيع الآجل يتطلب اختيار عميل'));
+        if (v.method === 'cash' && +v.received > 0 && +v.received < c.total) throw new Error(t('المبلغ المستلم أقل من الإجمالي'));
+        const o = await L.createOrder({ source: 'pos', pos_id: pos.id, branch_id: pos.branch_id, warehouse_id: v.wh, customer_id: cust ? cust.id : null, customer_name: cust ? cust.name : t('عميل نقدي'), rep_id: L.role() === 'sales_rep' ? L.myEmp() : null, lines: st.cart, discount: st.disc, payment_method: v.method, note: v.note || '' });
+        const inv = await L.completeSale(o, v.method === 'credit' ? null : { amount: Math.min(+v.received || o.total, o.total), method: v.method });
+        st.cart = []; st.disc = 0; SP.render();
+        const chg = Math.max(0, (+v.received || 0) - c.total);
+        UI.toast(t('تم البيع') + ' — ' + inv.no + (chg > 0 ? ' — ' + t('الباقي للعميل') + ': ' + U.money(chg) : ''));
+        setTimeout(() => SP.showDoc('invoice', DB.get('invoices', inv.id)), 60);
+      }
+    });
   };
   SP.posQuote = async () => {
     const st = SP.st.pos; const pos = DB.get('pos_points', st.pos) || {}; const cust = DB.get('customers', st.cust); const c = L.calc(st.cart, { discount: st.disc });

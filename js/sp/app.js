@@ -160,6 +160,12 @@
 
   // ---------------- الهيكل ----------------
   SP.toggleTheme = () => { SPTheme.toggle(); paintThemeIcon(); if (SP.cur) SP.render(); };
+  // مظهر الواجهة: أيقونة واحدة تفتح قائمة الأوضاع (لا يتكرر في القائمة المنسدلة)
+  SP.themeMenu = (btn) => {
+    const m = SPTheme.get();
+    dropdown(btn, `<div class="dd-cap">${t('مظهر الواجهة')}</div>` + [['light', 'sun', 'الوضع الصباحي'], ['dark', 'moon', 'الوضع المسائي'], ['system', 'display', 'حسب إعداد الجهاز'], ['auto', 'clock', 'تلقائي حسب الوقت']]
+      .map(([k, i, n]) => `<button class="dd" onclick="SPTheme.set('${k}');SP.toggleTheme.paint()"><i class="fas fa-${m === k ? 'check' : i}"></i>${t(n)}</button>`).join(''));
+  };
   function paintThemeIcon() { const b = document.getElementById('thBtn'); if (b) b.innerHTML = `<i class="fas fa-${SPTheme.current() === 'light' ? 'moon' : 'sun'}"></i>`; }
 
   function shell() {
@@ -172,13 +178,13 @@
         <a class="brand" href="#/dashboard">${U.logoImg(c.logo_url)}<span><b>${t('الشاملة برو')}</b><br><small data-nt>${esc(c.name || '')}</small></span></a>
         <div class="top-mid"><span><i class="far fa-calendar"></i><span id="tDate"></span></span><span><i class="far fa-clock"></i><span id="tClock" class="num"></span></span><span class="pill"><i class="fas fa-user-shield"></i>${esc(t(L.ROLE_NAMES[p.role] || p.role))}</span>${subPill()}</div>
         <div class="top-act">
-          <button class="icon-btn" onclick="SP.globalSearch()" title="${t('البحث الشامل')} (Ctrl+K)"><i class="fas fa-magnifying-glass"></i></button>
-          <button class="icon-btn" onclick="SP.openGuide()" title="${t('دليل الاستخدام')}"><i class="fas fa-book-open"></i></button>
-          <button class="icon-btn" id="thBtn" onclick="SP.toggleTheme()" title="${t('الوضع الصباحي / المسائي')}"></button>
-          <div class="rel"><button class="icon-btn" onclick="SP.langMenu(this)" title="${t('اللغة')}"><i class="fas fa-language"></i></button></div>
-          <button class="icon-btn" onclick="SP.go('messages')" title="${t('المراسلات الداخلية')}"><i class="fas fa-envelope"></i><span class="dot hide" id="mDot"></span></button>
-          <div class="rel"><button class="icon-btn" onclick="SP.notifMenu(this)" title="${t('الإشعارات')}"><i class="fas fa-bell"></i><span class="dot hide" id="nDot"></span></button></div>
-          <div class="rel"><button class="co-trigger" onclick="SP.userMenu(this)" title="${esc(p.full_name || '')}"><i class="fas fa-building"></i><span data-nt>${esc(c.name || 'Shamelah Pro')}</span><i class="fas fa-chevron-down"></i></button></div>
+          <button class="icon-btn t-search" onclick="SP.globalSearch()" title="${t('البحث الشامل')} (Ctrl+K)"><i class="fas fa-magnifying-glass"></i></button>
+          <button class="icon-btn t-guide" onclick="SP.openGuide()" title="${t('دليل الاستخدام')}"><i class="fas fa-book-open"></i></button>
+          <div class="rel t-theme"><button class="icon-btn" id="thBtn" onclick="SP.themeMenu(this)" title="${t('مظهر الواجهة')}"></button></div>
+          <div class="rel t-lang"><button class="icon-btn" onclick="SP.langMenu(this)" title="${t('اللغة')}"><i class="fas fa-language"></i></button></div>
+          <button class="icon-btn t-mail" onclick="SP.go('messages')" title="${t('المراسلات الداخلية')}"><i class="fas fa-envelope"></i><span class="dot hide" id="mDot"></span></button>
+          <div class="rel t-bell"><button class="icon-btn" onclick="SP.notifMenu(this)" title="${t('الإشعارات')}"><i class="fas fa-bell"></i><span class="dot hide" id="nDot"></span></button></div>
+          <div class="rel t-co"><button class="co-trigger" onclick="SP.userMenu(this)" title="${esc(p.full_name || '')}"><i class="fas fa-building"></i><span data-nt>${esc(c.name || 'Shamelah Pro')}</span><i class="fas fa-chevron-down"></i></button></div>
         </div>
       </header>
       <nav class="side" id="side"></nav>
@@ -206,7 +212,7 @@
     paintThemeIcon(); badges();
     window.addEventListener('hashchange', route);
     if (!location.hash || location.hash === '#' || location.hash === '#/') location.hash = '#/' + home(); else route();
-    DB.on(onData);
+    DB.on(onData); SP.watchOrders();
     document.addEventListener('click', (e) => { if (!e.target.closest('.rel')) document.querySelectorAll('.dropdown').forEach((d) => d.remove()); });
   }
   function home() { if (window.SP_FIELD && SP.pages['field_' + window.SP_FIELD] && SP.can('field_' + window.SP_FIELD)) return 'field_' + window.SP_FIELD; const r = L.role(); return r === 'driver' ? 'shipments' : r === 'warehouse' ? 'warehouse_ops' : r === 'cashier' ? 'pos' : 'dashboard'; }
@@ -226,7 +232,7 @@
     const C = window.SP_CONFIG || {}; const lg = SPI18n.lang; const sv = (C.SURVEY_URL || {})[lg] || (C.SURVEY_URL || {}).ar || 'survey.html';
     html += `<div class="side-links"><div class="grp">${t('روابط سريعة')} <span class="num faint">(${t('الإصدار')} ${esc(String(C.APP_VERSION || '8.0').split('.').slice(0, 2).join('.'))})</span></div>
       <a href="${U.attr(C.OFFICIAL_URL || 'https://www.farouk-grup.com/')}" target="_blank" rel="noopener"><i class="fas fa-globe"></i><span>${t('الموقع الرسمي')}</span></a>
-      <a href="${U.attr(C.RENEW_URL || 'https://www.entervia.co/checkout/77')}" target="_blank" rel="noopener"><i class="fas fa-rotate"></i><span>${t('تجديد الإشتراك')}</span></a>
+      <a href="#" onclick="event.preventDefault();SP.renewModal()"><i class="fas fa-rotate"></i><span>${t('تجديد الإشتراك')}</span></a>
       <a href="${U.attr(sv)}" target="_blank" rel="noopener"><i class="fas fa-star"></i><span>${t('تقييم المنصة')}</span></a>
       <a href="mailto:${U.attr(C.SUPPORT_EMAIL || 'faroukgrup@gmail.com')}"><i class="fas fa-envelope"></i><span>${t('البريد')}</span></a></div>`;
     side.innerHTML = html; markNav();
@@ -251,7 +257,36 @@
     const a = document.activeElement; const typing = a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.closest('#page');
     if (!document.querySelector('.ov') && !typing) { const y = scrollY; SP.render(); scrollTo(0, y); }
   }, 350);
-  function onData() { rerender(); }
+  function onData() { rerender(); SP.watchOrders(); }
+
+  // ---------- تنبيه صوتي لطلبات المستودع الجديدة (مثل مطعمي برو) ----------
+  let _ordIds = null, _ordAt = 0;
+  SP.watchOrders = () => {
+    try {
+      const r = L.role(); const mgr = SP.isMgr && SP.isMgr();
+      if (!(mgr || ['warehouse', 'branch_manager', 'cashier'].includes(r))) return;
+      const pend = DB.all('sales_orders').filter((o) => ['new', 'confirmed'].includes(o.status) && !o.delivery_id && !o.invoice_id);
+      const ids = new Set(pend.map((o) => o.id));
+      if (_ordIds === null) { _ordIds = ids; return; }
+      const fresh = pend.filter((o) => !_ordIds.has(o.id));
+      _ordIds = ids;
+      if (!fresh.length || Date.now() - _ordAt < 3000) return;
+      _ordAt = Date.now();
+      // صوت متكرر + اهتزاز + إشعار
+      const ring = (i) => { UI.beep(true); if (i < 2) setTimeout(() => ring(i + 1), 320); };
+      ring(0);
+      try { navigator.vibrate && navigator.vibrate([120, 80, 120, 80, 120]); } catch (e) {}
+      UI.toast(t('طلب جديد للمستودع') + ': ' + fresh.length + ' — ' + (fresh[0].no || ''), 'warn');
+      try {
+        if (window.Notification && Notification.permission === 'granted') new Notification(t('طلب جديد للمستودع'), { body: (fresh[0].no || '') + ' — ' + L.custName(fresh[0]), icon: 'assets/icons/icon-192.png' });
+      } catch (e) {}
+    } catch (e) {}
+  };
+  // تفعيل الصوت بعد أول لمسة (سياسة المتصفحات)
+  try {
+    document.addEventListener('pointerdown', function once() { try { UI.beep(true); } catch (e) {} document.removeEventListener('pointerdown', once); }, { once: true });
+    if (window.Notification && Notification.permission === 'default') { /* يُطلب عند أول تنبيه فعلي */ }
+  } catch (e) {}
 
   function badges() {
     const n = L.unread().length; const nd = document.getElementById('nDot'); if (nd) { nd.textContent = n > 99 ? '99+' : n; nd.classList.toggle('hide', !n); }
@@ -266,8 +301,22 @@
   SP.langMenu = (btn) => dropdown(btn, [['ar', 'العربية'], ['en', 'English'], ['tr', 'Türkçe']].map(([k, n]) => `<button class="dd" data-nt onclick="SPI18n.setLang('${k}')"><i class="fas fa-${SPI18n.lang === k ? 'check' : 'globe'}"></i>${n}</button>`).join(''));
   function subPill() {
     const sb = DB.subInfo && DB.subInfo(); if (!sb || !sb.ends || sb.days_left > 30 || !SP.isMgr()) return '';
-    return `<a class="pill ${sb.days_left <= 7 ? 'p-bad' : 'p-warn'}" href="${U.attr(SP_CONFIG.RENEW_URL || 'index.html')}" target="_blank" rel="noopener" title="${t('تجديد الاشتراك')}"><i class="fas fa-hourglass-half"></i>${t('متبقٍ على الاشتراك')} <b class="num">${sb.days_left}</b> ${t('يوم')}</a>`;
+    return `<button class="pill ${sb.days_left <= 7 ? 'p-bad' : 'p-warn'}" onclick="SP.renewModal()" title="${t('تجديد الاشتراك')}"><i class="fas fa-hourglass-half"></i>${t('متبقٍ على الاشتراك')} <b class="num">${sb.days_left}</b> ${t('يوم')}</button>`;
   }
+  // تجديد الاشتراك: نافذة منبثقة داخل البرنامج بدل صفحة خارجية
+  SP.renewModal = () => {
+    const sb = (DB.subInfo && DB.subInfo()) || {}; const C = SP_CONFIG || {};
+    const plan = sb.plan || sb.plan_name || t('الاشتراك الحالي');
+    const url = C.RENEW_URL || 'https://www.entervia.co/checkout/77';
+    const wa = 'https://wa.me/' + String(C.SUPPORT_WHATSAPP || '905550196682').replace(/\D/g, '');
+    UI.modal({ title: t('تجديد الاشتراك'), icon: 'rotate', size: 'sm',
+      body: `<div class="card" style="padding:12px"><div class="row"><b>${esc(t('الخطة'))}</b><span class="sp"></span><b>${esc(plan)}</b></div>
+        <div class="row mt"><span class="faint">${t('ينتهي الاشتراك في')}</span><span class="sp"></span><b class="num">${esc(sb.ends || '—')}</b></div>
+        <div class="row mt"><span class="faint">${t('المتبقي')}</span><span class="sp"></span><b class="num">${sb.days_left != null ? sb.days_left + ' ' + t('يوم') : '—'}</b></div></div>
+        <div class="alert info mt" style="font-size:.84rem"><i class="fas fa-circle-info"></i>${t('التجديد يتم من صفحة الدفع الآمنة، ويعود الاشتراك فوراً بعد إتمام العملية.')}</div>`,
+      buttons: [{ t: 'إغلاق' }, { t: 'واتساب الدعم', icon: 'comments', fn: () => { window.open(wa, '_blank'); } }, { t: 'تجديد الآن', icon: 'arrow-up-right-from-square', cls: 'pri', fn: () => { window.open(url, '_blank', 'noopener'); } }] });
+  };
+
   // القائمة المنسدلة للشركة (بنفس ترتيب مطعمي برو)
   SP.userMenu = (btn) => {
     const p = DB.profile || {}; const m = SPTheme.get(); const sb = DB.subInfo && DB.subInfo();
@@ -278,8 +327,6 @@
       ${set ? `<button class="dd" onclick="SP.go('settings');SP.closeDD()"><i class="fas fa-gear"></i>${t('إعدادات')}</button>` : ''}
       <button class="dd" onclick="SP.refreshAll()"><i class="fas fa-rotate"></i>${t('تحديث')}</button>
       ${own ? `<button class="dd" onclick="SP.doBackup();SP.closeDD()"><i class="fas fa-shield-halved"></i>${t('نسخة احتياطية')}</button>` : ''}
-      ${hr}<div class="dd-cap">${t('مظهر الواجهة')}</div>
-      ${[['light', 'sun', 'الوضع الصباحي'], ['dark', 'moon', 'الوضع المسائي'], ['system', 'display', 'حسب إعداد الجهاز'], ['auto', 'clock', 'تلقائي حسب الوقت']].map(([k, i, n]) => `<button class="dd" onclick="SPTheme.set('${k}');SP.toggleTheme.paint()"><i class="fas fa-${m === k ? 'check' : i}"></i>${t(n)}</button>`).join('')}
       ${hr}<button class="dd" onclick="SP.changePassword()"><i class="fas fa-key"></i>${t('تغيير كلمة المرور')}</button>
       <button class="dd danger" onclick="SP.logoutWithBackupCheck()"><i class="fas fa-right-from-bracket"></i>${t('خروج')}</button>`);
     if (d) d.classList.add('dd-co');
