@@ -77,7 +77,7 @@
   SP.page('users', { t: 'المستخدمون والصلاحيات', i: 'user-shield', g: 'sys', roles: [],
     render() {
       const us = DB.all('users_profiles'); const R = L.ROLE_NAMES;
-      return SP.head('المستخدمون والصلاحيات', 'user-shield', `<button class="btn pri" onclick="SP.newUser()"><i class="fas fa-user-plus"></i>${t('مستخدم جديد')}</button>`) +
+      return SP.head('المستخدمون والصلاحيات', 'user-shield', `${L.isAdmin() ? `<button class="btn" onclick="SP.staffFnTest()" title="${esc(t('اختبار دالة إنشاء المستخدمين'))}"><i class="fas fa-stethoscope"></i>${t('اختبار الدالة')}</button>` : ''}<button class="btn pri" onclick="SP.newUser()"><i class="fas fa-user-plus"></i>${t('مستخدم جديد')}</button>`) +
         `<div class="card export-area">${UI.table([{ t: 'المستخدم', f: (u) => `<div class="row" style="flex-wrap:nowrap"><span class="avatar">${esc(U.initials(u.full_name))}</span><div><b data-nt>${esc(u.full_name)}</b><div class="faint ltr" style="font-size:.74rem">${esc(u.username ? '@' + u.username : u.email || '')}</div></div></div>` }, { t: 'الدور', f: (u) => UI.badge(t(R[u.role] || u.role), u.role === 'owner' || u.role === 'admin' ? 'gold' : 'info') }, { t: 'الفرع', f: (u) => esc(L.nm('branches', u.branch_id)) }, { t: 'القسم', f: (u) => esc(L.nm('departments', u.department_id)) }, { t: 'المستودع', f: (u) => esc(L.nm('warehouses', u.warehouse_id)) }, { t: 'ملف الموظف', f: (u) => esc(L.empName(u.employee_id) || '—') }, { t: 'آخر ظهور', f: (u) => (u.last_seen ? U.ago(u.last_seen) : '—') }, { t: 'الحالة', f: (u) => UI.st(u.is_active === false ? 'inactive' : 'active') }], us,
           { title: t('المستخدمون'), actions: (u) => (u.role === 'owner' ? '' : `<button class="btn xs" onclick="SP.editUser('${u.id}')" title="${esc(t('تعديل'))}"><i class="fas fa-pen"></i></button><button class="btn xs" onclick="SP.userPassword('${u.id}')" title="${esc(t('تغيير كلمة المرور'))}"><i class="fas fa-key"></i></button>`) })}</div>
         <div class="card"><div class="row"><div style="flex:1"><h3 style="margin:0"><i class="fas fa-table-cells"></i>${t('مصفوفة الصلاحيات حسب الدور')}</h3><div class="faint" style="font-size:.82rem">${t('عدّل الصفحات المتاحة لكل دور من الإعدادات، ويُطبّق التعديل فوراً على كل المستخدمين.')}</div></div>${L.isAdmin() ? `<button class="btn pri" onclick="SP.set('settings',{tab:'perms'});SP.go('settings')"><i class="fas fa-sliders"></i>${t('تعديل المصفوفة')}</button>` : ''}</div></div>`;
@@ -114,6 +114,20 @@
   }
   SP.wireUserPerms = wirePerms;
   SP.editUser = (id) => { const u = DB.get('users_profiles', id); return SP.crud('users_profiles', uFields.concat([{ k: 'is_active', t: 'الحساب مفعّل', type: 'switch' }]), u, { size: 'lg', bottom: userPermPanel(), onOpen: (el) => wirePerms(el, u), before: (v, el) => { if (el && el._perms) v.permissions = el._perms(); } }); };
+  // اختبار سريع لدالة الخادم: يؤكد أنها منشورة وأن الجلسة تصل إليها
+  SP.staffFnTest = async () => {
+    try {
+      const sb = DB.client();
+      const { data, error } = await sb.functions.invoke('create-staff', { body: { action: 'ping' } });
+      let body = data;
+      if (error) { try { body = await error.context.json(); } catch (e) {} }
+      if (error || (body && body.error)) throw new Error((body && body.error) || error.message);
+      UI.toast(t('دالة الخادم تعمل') + ' — ' + t('الدور') + ': ' + (L.ROLE_NAMES[body.role] || body.role));
+    } catch (e) {
+      UI.modal({ title: t('اختبار دالة إنشاء المستخدمين'), icon: 'stethoscope', size: 'sm', body: `<div class="alert bad"><i class="fas fa-triangle-exclamation"></i>${esc(e.message || String(e))}</div><p class="muted" style="font-size:.86rem">${t('إن ظهرت رسالة الجلسة أو non-2xx فالدالة غير منشورة على Supabase. انشرها بأمر واحد:')}</p><pre class="mono" style="direction:ltr;text-align:left;background:var(--hover);padding:10px;border-radius:10px">supabase functions deploy create-staff</pre>`, buttons: [{ t: 'إغلاق' }] });
+    }
+  };
+
   SP.newUser = () => UI.formModal({ title: 'مستخدم جديد', icon: 'user-plus', size: 'lg', bottom: userPermPanel(), onOpen: (el) => wirePerms(el, null),
     top: `<div class="alert info mb" style="font-size:.84rem"><i class="fas fa-circle-info"></i>${t('يمكن الدخول باسم المستخدم فقط (بدون بريد)، أو بالبريد الإلكتروني. اسم المستخدم أحرف إنجليزية صغيرة وأرقام.')}</div>`,
     fields: [{ k: 'username', t: 'اسم المستخدم', ltr: true, hint: 'مثال: ahmed.sales' }, { k: 'email', t: 'البريد الإلكتروني (اختياري)', type: 'email' }, { k: 'password', t: 'كلمة المرور المؤقتة', req: true, ltr: true }].concat(uFields), values: { role: 'employee', password: Math.random().toString(36).slice(2, 10) },

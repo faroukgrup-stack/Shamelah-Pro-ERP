@@ -101,7 +101,7 @@
         const scans = DB.all('scans').sort((a, b) => (b.at > a.at ? 1 : -1)).slice(0, 200);
         body = `<div class="card">${UI.table([{ t: 'الوقت', f: (s) => U.fdt(s.at) }, { t: 'الرمز', f: (s) => `<span class="mono">${esc(s.code)}</span>` }, { t: 'العملية', f: (s) => esc(t({ pick: 'تجهيز', load: 'تحميل', deliver: 'تسليم', unload: 'تفريغ', count: 'جرد', receive: 'استلام' }[s.action] || s.action)) }, { t: 'النتيجة', f: (s) => UI.st(s.result === 'ok' ? 'completed' : s.result) }, { t: 'المستخدم', f: (s) => esc(L.userName(s.user_id)) }], scans, { title: t('سجل المسح'), empty: 'لا توجد عمليات مسح بعد' })}</div>`;
       }
-      return SP.head('عمليات المستودع', 'barcode', `<button class="btn pri" onclick="SP.quickScan()"><i class="fas fa-qrcode"></i>${t('مسح سريع')}</button><a class="btn" href="warehouse.html"><i class="fas fa-mobile-screen"></i>${t('وضع الجوال')}</a>`) +
+      return SP.head('عمليات المستودع', 'barcode', `<button class="btn" onclick="SP.go('wh_screen')"><i class="fas fa-display"></i>${t('شاشة المستودع')}</button><button class="btn pri" onclick="SP.quickScan()"><i class="fas fa-qrcode"></i>${t('مسح سريع')}</button><a class="btn" href="warehouse.html"><i class="fas fa-mobile-screen"></i>${t('وضع الجوال')}</a>`) +
         UI.kpis([{ t: 'بانتظار التجهيز', i: 'box', v: toPick.length, tone: toPick.length ? 'warn' : 'ok' }, { t: 'جاهزة للتحميل', i: 'truck-ramp-box', v: ready.length }, { t: 'شحنات قيد التحميل', i: 'truck-loading', v: prep.length }, { t: 'مرتجعات في السيارات', i: 'rotate-left', v: rets.length }]) +
         `<div class="row mb">${UI.seg([['pick', 'التجهيز'], ['load', 'التحميل في السيارات'], ['back', 'المرتجعات والتفريغ'], ['log', 'سجل المسح']], st.tab, "SP.set('warehouse_ops',{tab:'$'})")}</div><div class="export-area">${body}</div>`;
     } });
@@ -224,4 +224,29 @@
   };
   SP.paySupplier = (sid, poId) => UI.formModal({ title: t('سداد للمورد') + ' ' + L.nm('suppliers', sid), icon: 'money-bill-transfer', top: `<div class="alert info mb"><i class="fas fa-circle-info"></i>${t('الرصيد المستحق')}: <b>${U.money(L.suppBalance(sid))}</b></div>`, fields: [{ k: 'amount', t: 'المبلغ', type: 'money', req: true }, { k: 'method', t: 'الطريقة', type: 'select', opts: [['bank', 'تحويل بنكي'], ['cash', 'نقداً'], ['cheque', 'شيك']] }, { k: 'note', t: 'ملاحظات' }], values: { amount: L.suppBalance(sid) },
     save: async (v) => { await L.supplierPay(sid, v.amount, v.method, poId || null, v.note); UI.toast('تم تسجيل السداد'); } });
+  // ================= شاشة المستودع (عرض على طرف/شاشة كبيرة) =================
+  let _whScreenTimer = null;
+  SP.page('wh_screen', { t: 'شاشة المستودع', i: 'display', g: 'stock', roles: ['branch_manager', 'warehouse'], hidden: false,
+    render() {
+      const st = SP.state('wh_screen', { wh: (DB.profile && DB.profile.warehouse_id) || '' });
+      const whs = L.stores();
+      const inWh = (x) => !st.wh || x.warehouse_id === st.wh || (x.warehouse_id == null && !st.wh);
+      const toPick = DB.all('sales_orders').filter((o) => o.delivery_required && ['new', 'confirmed', 'picking'].includes(o.status) && inWh(o));
+      const ready = DB.all('sales_orders').filter((o) => o.status === 'ready' && !o.delivery_id && inWh(o));
+      const prep = DB.all('deliveries').filter((d) => ['preparing', 'loaded'].includes(d.status) && inWh(d));
+      const out = DB.all('deliveries').filter((d) => ['out', 'partial'].includes(d.status) && inWh(d));
+      const box = (title, icon, rows, tone) => `<div class="card" style="min-height:220px;border-top:4px solid ${tone}"><h3 style="font-size:1rem"><i class="fas fa-${icon}"></i>${t(title)}<span class="sp"></span><span class="badge b-info">${rows.length}</span></h3>
+        <div style="display:flex;flex-direction:column;gap:8px">${rows.length ? rows.map((r) => `<div class="task" style="padding:10px;margin:0"><h4 style="font-size:.95rem"><span class="mono">${esc(r.no)}</span><span style="flex:1"></span>${UI.st(r.status)}</h4><div class="meta" style="font-size:.85rem"><span>${esc(r.__who || '')}</span>${r.__meta ? `<span>${esc(r.__meta)}</span>` : ''}</div></div>`).join('') : `<div class="faint" style="padding:14px;text-align:center">${t('لا يوجد')}</div>`}</div></div>`;
+      const pickRows = toPick.map((o) => Object.assign({}, o, { __who: L.custName(o), __meta: U.sum(o.lines, 'qty') + ' ' + t('قطعة') }));
+      const readyRows = ready.map((o) => Object.assign({}, o, { __who: L.custName(o), __meta: (L.nm('warehouses', o.warehouse_id) || '') }));
+      const prepRows = prep.map((d) => Object.assign({}, d, { __who: L.nm('drivers', d.driver_id), __meta: L.dTotals(d).loaded + '/' + L.dTotals(d).qty }));
+      const outRows = out.map((d) => Object.assign({}, d, { __who: L.nm('drivers', d.driver_id), __meta: L.shipWhere(d).t }));
+      return SP.head('شاشة المستودع', 'display', `<select class="in" style="width:auto" onchange="SP.set('wh_screen',{wh:this.value})"><option value="">${t('كل المستودعات')}</option>${whs.map((w) => `<option value="${w.id}" ${w.id === st.wh ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select><button class="btn" onclick="SP.render()"><i class="fas fa-rotate"></i>${t('تحديث')}</button>`, { noExport: true }) +
+        `<div class="g g4" style="align-items:start">${box('بانتظار التجهيز', 'box', pickRows, 'var(--warn)')}${box('جاهزة للتحميل', 'clipboard-check', readyRows, 'var(--accent)')}${box('تحت التحميل', 'truck-ramp-box', prepRows, '#7aa2f7')}${box('في الطريق', 'truck-fast', outRows, 'var(--ok)')}</div>
+        <div class="faint mt" style="font-size:.8rem;text-align:center">${t('تتحدث تلقائياً كل 20 ثانية')} — <span id="whScrClock" class="num"></span></div>`;
+    },
+    after() {
+      if (_whScreenTimer) clearInterval(_whScreenTimer);
+      _whScreenTimer = setInterval(() => { if (SP.cur === 'wh_screen' && !document.querySelector('.ov')) SP.render(); }, 20000);
+    } });
 })();
