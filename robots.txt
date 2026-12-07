@@ -1,6 +1,0 @@
-User-agent: *
-Allow: /Shamelah-Pro.html
-Allow: /store.html
-Disallow: /index.html
-Disallow: /warehouse.html
-Disallow: /driver.html
