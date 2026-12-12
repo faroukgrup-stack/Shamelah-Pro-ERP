@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بوابة المشترك — الشاملة برو</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#b8860b">
+<link rel="icon" href="assets/logo-mark.png" type="image/png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" href="index.html" aria-label="الشاملة برو">
+      <img src="assets/logo-mark.png" alt="" class="brand-mark">
+      <span class="brand-name">الشاملة برو</span>
+    </a>
+    <nav class="nav-links" aria-label="التنقل">
+      <a href="index.html">الرئيسية</a>
+      <a href="survey.html">استبيان</a>
+      <button class="btn secondary small" id="portal-logout" type="button">خروج</button>
+    </nav>
+  </div>
+</header>
+
+<main class="section">
+  <div class="container">
+
+    <section id="portal-login-prompt" class="card elevated" style="max-width:460px;margin-inline:auto">
+      <h1 style="font-size:1.35rem">يلزم تسجيل الدخول</h1>
+      <p class="muted">افتح صفحة الدخول ثم استخدم بريد المالك وكلمة المرور.</p>
+      <a class="btn" href="index.html#login">دخول المشتركين</a>
+    </section>
+
+    <section id="portal-main" class="card elevated account-card hidden">
+      <div class="card-head" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start">
+        <div>
+          <span class="eyebrow">بوابة المشترك</span>
+          <h1 style="font-size:1.5rem;margin-bottom:4px" id="p-tenant">—</h1>
+          <p class="muted small" id="p-sub">—</p>
+        </div>
+        <div id="p-badge"></div>
+      </div>
+
+      <div class="msg" id="portal-msg" role="status" aria-live="polite"></div>
+
+      <dl class="kv" id="portal-details">
+        <dt>البريد</dt><dd id="p-email" dir="ltr">—</dd>
+        <dt>رمز الشركة</dt><dd id="p-code" dir="ltr">—</dd>
+        <dt>الخطة</dt><dd id="p-plan">—</dd>
+        <dt>تاريخ الطلب</dt><dd id="p-since">—</dd>
+      </dl>
+
+      <div class="account-actions">
+        <a class="btn" id="portal-company-link" href="company.html" hidden>شاشة الشركة</a>
+        <a class="btn secondary" id="portal-erp-link" href="#" hidden>فتح النظام</a>
+        <a class="btn secondary" id="portal-admin-link" href="admin.html" hidden>لوحة إدارة المنصة</a>
+        <a class="btn secondary" href="survey.html">الاستبيان</a>
+        <a class="btn ghost" href="index.html">الرئيسية</a>
+      </div>
+
+      <p class="form-note hidden" id="portal-erp-note" style="margin-top:14px"></p>
+    </section>
+
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <span class="footer-note">© الشاملة برو — بوابة المشترك</span>
+    <nav class="footer-links" aria-label="روابط التذييل">
+      <a href="index.html">الرئيسية</a>
+      <a href="register.html">تسجيل شركة</a>
+    </nav>
+  </div>
+</footer>
+
+<div class="toast-host" id="toast-host" aria-live="polite"></div>
+
+<script src="js/config.js"></script>
+<script src="js/sb.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/portal.js"></script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تسجيل شركة — الشاملة برو</title>
+<meta name="description" content="سجّل شركتك في الشاملة برو: يُنشأ طلب مراجعة، وعند الاعتماد تُهيّأ مساحة شركتك كاملة.">
+<meta name="theme-color" content="#b8860b">
+<link rel="icon" href="assets/logo-mark.png" type="image/png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" href="index.html" aria-label="الشاملة برو">
+      <img src="assets/logo-mark.png" alt="" class="brand-mark">
+      <span class="brand-name">الشاملة برو</span>
+    </a>
+    <nav class="nav-links" aria-label="التنقل">
+      <a href="index.html">الرئيسية</a>
+      <a href="survey.html">استبيان سريع</a>
+      <a href="index.html#login" class="cta">دخول المشتركين</a>
+    </nav>
+  </div>
+</header>
+
+<main class="section">
+  <div class="container">
+    <div class="hero-grid" style="align-items:start">
+
+      <section class="card elevated">
+        <div class="card-head">
+          <span class="eyebrow">خطوة ١ من ٤</span>
+          <h1 style="font-size:1.55rem;margin-bottom:4px">تسجيل شركة جديدة</h1>
+          <p>التسجيل ينشئ طلباً للمراجعة فقط، ولا يمنح وصولاً إلى النظام قبل الاعتماد.</p>
+        </div>
+
+        <div class="msg" id="reg-msg" role="status" aria-live="polite"></div>
+
+        <form id="register-form" novalidate>
+          <div class="field">
+            <label for="reg-company">اسم الشركة <span style="color:var(--danger)">*</span></label>
+            <input class="input" id="reg-company" type="text" maxlength="160" autocomplete="organization" required>
+            <span class="hint">كما تريد أن يظهر داخل النظام.</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="reg-owner">اسم المالك <span style="color:var(--danger)">*</span></label>
+              <input class="input" id="reg-owner" type="text" maxlength="120" autocomplete="name" required>
+            </div>
+            <div class="field">
+              <label for="reg-phone">رقم الجوال</label>
+              <input class="input" id="reg-phone" type="tel" maxlength="32" dir="ltr" autocomplete="tel" placeholder="+90 5xx xxx xxxx">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="reg-email">البريد الإلكتروني (للدخول) <span style="color:var(--danger)">*</span></label>
+            <input class="input" id="reg-email" type="email" maxlength="200" dir="ltr" autocomplete="email" required>
+            <span class="hint">سيكون هذا بريد الدخول لبوابة المشترك.</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="reg-pass">كلمة المرور <span style="color:var(--danger)">*</span></label>
+              <input class="input" id="reg-pass" type="password" minlength="10" autocomplete="new-password" required>
+              <span class="hint">١٠ أحرف على الأقل.</span>
+            </div>
+            <div class="field">
+              <label for="reg-pass2">تأكيد كلمة المرور <span style="color:var(--danger)">*</span></label>
+              <input class="input" id="reg-pass2" type="password" autocomplete="new-password" required>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="reg-currency">عملة الشركة</label>
+              <select id="reg-currency">
+                <option value="SAR">SAR — ريال سعودي</option>
+                <option value="AED">AED — درهم إماراتي</option>
+                <option value="QAR">QAR — ريال قطري</option>
+                <option value="KWD">KWD — دينار كويتي</option>
+                <option value="BHD">BHD — دينار بحريني</option>
+                <option value="OMR">OMR — ريال عماني</option>
+                <option value="JOD">JOD — دينار أردني</option>
+                <option value="EGP">EGP — جنيه مصري</option>
+                <option value="TRY">TRY — ليرة تركية</option>
+                <option value="IQD">IQD — دينار عراقي</option>
+                <option value="USD">USD — دولار أمريكي</option>
+                <option value="EUR">EUR — يورو</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="reg-code">رمز الشركة (اختياري)</label>
+              <input class="input" id="reg-code" type="text" maxlength="32" dir="ltr" placeholder="my-company" pattern="[a-z0-9][a-z0-9-]{2,31}">
+              <span class="hint">حروف لاتينية صغيرة وأرقام وشرطات، ٣–٣٢. يُشتق من البريد إن تُرك فارغاً.</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="reg-note">ملاحظة لإدارة المنصة (اختياري)</label>
+            <textarea id="reg-note" maxlength="500" placeholder="مثال: عدد الفروع، طبيعة النشاط، احتياج خاص…"></textarea>
+          </div>
+
+          <label class="checkline" style="margin:6px 0 16px">
+            <input id="reg-terms" type="checkbox">
+            <span>أقر بأن البيانات صحيحة، وأن إنشاء الحساب لا يعني قبولاً تلقائياً — الاعتماد من إدارة المنصة.</span>
+          </label>
+
+          <button class="btn block" id="reg-btn" type="submit">إرسال طلب التسجيل</button>
+          <p class="form-note" style="margin-top:12px">
+            لديك حساب بالفعل؟ <a href="index.html#login">دخول المشتركين</a>.
+          </p>
+        </form>
+
+        <section id="register-success" class="hidden" aria-live="polite">
+          <h2 style="font-size:1.4rem">تم استلام طلبك</h2>
+          <p id="success-note" class="muted"></p>
+          <div class="msg info" style="margin-top:14px">
+            رقم طلبك المرجعي: <b id="success-code" dir="ltr">—</b>
+          </div>
+          <div class="hero-actions">
+            <a class="btn" href="index.html#login">الانتقال للدخول</a>
+            <a class="btn secondary" href="survey.html">إكمال الاستبيان</a>
+          </div>
+        </section>
+      </section>
+
+      <aside>
+        <div class="card" style="margin-bottom:14px">
+          <h3>ماذا يحدث بعد الإرسال؟</h3>
+          <ol class="muted small" style="padding-inline-start:18px;margin:0 0 8px">
+            <li>يُسجَّل طلبك بحالة «قيد المراجعة».</li>
+            <li>تراجع إدارة المنصة الطلب وتقرر.</li>
+            <li>عند الاعتماد تُهيّأ شركتك: فرع، مخزن، دليل حسابات، وفترات مالية.</li>
+            <li>تدخل بنفس البريد وكلمة المرور.</li>
+          </ol>
+          <p class="form-note">لا تُنشأ أي بيانات تشغيلية قبل الاعتماد.</p>
+        </div>
+        <div class="card">
+          <h3>لماذا بيانات المالك؟</h3>
+          <p class="muted small" style="margin:0">
+            بريد المالك هو هوية الدخول الوحيدة لبوابة المشترك، ويُربط بحساب الشركة عند الاعتماد.
+            استخدم بريداً تملكه فعلاً — لا يمكن تغييره لاحقاً من هذه الصفحة.
+          </p>
+        </div>
+      </aside>
+
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <span class="footer-note">© الشاملة برو — بوابة التسجيل</span>
+    <nav class="footer-links" aria-label="روابط التذييل">
+      <a href="index.html">الرئيسية</a>
+      <a href="survey.html">استبيان</a>
+      <a href="admin.html">إدارة المنصة</a>
+    </nav>
+  </div>
+</footer>
+
+<div class="toast-host" id="toast-host" aria-live="polite"></div>
+
+<script src="js/config.js"></script>
+<script src="js/sb.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/register.js"></script>
+</body>
+</html>

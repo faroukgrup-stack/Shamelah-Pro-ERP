@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدارة المنصة — الشاملة برو</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#b8860b">
+<link rel="icon" href="assets/logo-mark.png" type="image/png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" href="index.html" aria-label="الشاملة برو">
+      <img src="assets/logo-mark.png" alt="" class="brand-mark">
+      <span class="brand-name">الشاملة برو</span>
+    </a>
+    <nav class="nav-links" aria-label="التنقل">
+      <a href="index.html">الرئيسية</a>
+      <a href="register.html">تسجيل شركة</a>
+      <a href="index.html#login" class="cta">دخول المشتركين</a>
+    </nav>
+  </div>
+</header>
+
+<main class="section">
+  <div class="container">
+
+    <section id="admin-login" class="card elevated" style="max-width:460px;margin-inline:auto">
+      <div class="card-head">
+        <span class="eyebrow">إدارة المنصة</span>
+        <h1 style="font-size:1.4rem;margin-bottom:4px">دخول الإدارة</h1>
+        <p>يُسمح فقط بالبريد المدرَج في جدول <code dir="ltr">gateway.admins</code></p>
+      </div>
+      <div class="msg" id="admin-login-msg" role="status" aria-live="polite"></div>
+      <form id="admin-login-form" novalidate>
+        <div class="field">
+          <label for="admin-email">بريد الإدارة</label>
+          <input class="input" id="admin-email" type="email" dir="ltr" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="admin-pass">كلمة المرور</label>
+          <input class="input" id="admin-pass" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn block" id="admin-login-btn" type="submit">دخول</button>
+      </form>
+      <p class="form-note" style="margin-top:12px">
+        حساب الإدارة يُنشأ من لوحة Supabase (Authentication) ثم يُضاف بريده إلى جدول الإدارة.
+      </p>
+    </section>
+
+    <section id="admin-dash" class="hidden">
+      <div class="admin-head">
+        <div>
+          <h1 style="font-size:1.5rem;margin-bottom:2px">طلبات التسجيل</h1>
+          <p class="muted small" style="margin:0">
+            مسجّل كـ <b id="admin-who" dir="ltr">—</b>
+          </p>
+        </div>
+        <div class="hero-actions" style="margin:0">
+          <button class="btn secondary small" id="admin-refresh" type="button">تحديث</button>
+          <a class="btn secondary small" href="index.html">الموقع</a>
+          <button class="btn danger small" id="admin-logout" type="button">خروج</button>
+        </div>
+      </div>
+
+      <div class="tabs" id="admin-tabs" role="tablist" aria-label="حالة الطلبات">
+        <button type="button" role="tab" data-status="pending" aria-selected="true">قيد المراجعة<span class="count" data-count="pending"></span></button>
+        <button type="button" role="tab" data-status="approved" aria-selected="false">معتمدة<span class="count" data-count="approved"></span></button>
+        <button type="button" role="tab" data-status="rejected" aria-selected="false">مرفوضة<span class="count" data-count="rejected"></span></button>
+        <button type="button" role="tab" data-status="all" aria-selected="false">الكل</button>
+      </div>
+
+      <div class="msg" id="admin-msg" style="margin-top:14px" role="status" aria-live="polite"></div>
+
+      <div class="request-list" id="request-list" style="margin-top:14px">
+        <div class="empty">جارٍ التحميل…</div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<dialog id="reject-dialog" aria-labelledby="reject-title">
+  <form method="dialog" class="dialog-body" id="reject-form">
+    <h2 id="reject-title" style="font-size:1.15rem">رفض الطلب</h2>
+    <p class="muted small">اكتب سبباً واضحاً — يظهر لصاحب الطلب عند محاولة الدخول.</p>
+    <div class="field">
+      <label for="reject-reason">سبب الرفض</label>
+      <textarea id="reject-reason" maxlength="300" required></textarea>
+    </div>
+    <div class="msg" id="reject-msg"></div>
+    <div class="dialog-actions">
+      <button class="btn danger" value="confirm" id="reject-confirm" type="submit">تأكيد الرفض</button>
+      <button class="btn secondary" value="cancel" type="button" id="reject-cancel">إلغاء</button>
+    </div>
+  </form>
+</dialog>
+
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <span class="footer-note">© الشاملة برو — لوحة إدارة المنصة</span>
+    <nav class="footer-links" aria-label="روابط التذييل">
+      <a href="index.html">الرئيسية</a>
+      <a href="survey.html">الاستبيان</a>
+    </nav>
+  </div>
+</footer>
+
+<div class="toast-host" id="toast-host" aria-live="polite"></div>
+
+<script src="js/config.js"></script>
+<script src="js/sb.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

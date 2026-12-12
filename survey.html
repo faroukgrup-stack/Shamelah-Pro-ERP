@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>استبيان سريع — الشاملة برو</title>
+<meta name="description" content="استبيان قصير يساعدنا على فهم احتياج شركتك قبل تهيئة حساب الشاملة برو.">
+<meta name="theme-color" content="#b8860b">
+<link rel="icon" href="assets/logo-mark.png" type="image/png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" href="index.html" aria-label="الشاملة برو">
+      <img src="assets/logo-mark.png" alt="" class="brand-mark">
+      <span class="brand-name">الشاملة برو</span>
+    </a>
+    <nav class="nav-links" aria-label="التنقل">
+      <a href="index.html">الرئيسية</a>
+      <a href="register.html">تسجيل شركة</a>
+      <a href="index.html#login" class="cta">دخول المشتركين</a>
+    </nav>
+  </div>
+</header>
+
+<main class="section">
+  <div class="container" style="max-width:820px">
+    <div class="section-head">
+      <span class="eyebrow">دقيقتان</span>
+      <h1 style="font-size:1.7rem;margin-bottom:6px">استبيان سريع</h1>
+      <p>إجاباتك تساعدنا على تجهيز الإعدادات المناسبة لشركتك عند الاعتماد. الاستبيان مستقل عن طلب التسجيل ولا يمنح وصولاً.</p>
+    </div>
+
+    <div class="msg" id="sv-msg" role="status" aria-live="polite"></div>
+
+    <form id="survey-form" class="card elevated" novalidate>
+
+      <div class="field">
+        <label for="sv-sector">قطاع النشاط</label>
+        <select id="sv-sector">
+          <option value="retail">تجارة تجزئة</option>
+          <option value="distribution">توزيع وجملة</option>
+          <option value="manufacturing">تصنيع</option>
+          <option value="food">مطاعم وأغذية</option>
+          <option value="services">خدمات</option>
+          <option value="other">أخرى</option>
+        </select>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="sv-size">حجم الشركة (موظفون)</label>
+          <select id="sv-size">
+            <option value="1-9">١–٩</option>
+            <option value="10-49">١٠–٤٩</option>
+            <option value="50-249">٥٠–٢٤٩</option>
+            <option value="250+">٢٥٠ أو أكثر</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="sv-branches">عدد الفروع</label>
+          <input class="input" id="sv-branches" type="number" min="0" max="9999" inputmode="numeric" placeholder="1">
+        </div>
+      </div>
+
+      <fieldset class="survey-q" style="border:1px solid var(--border)">
+        <legend class="q-title">ما الأنظمة المستخدمة حالياً؟</legend>
+        <div class="opt-list" id="sv-systems">
+          <label class="opt"><input type="checkbox" value="excel"> Excel</label>
+          <label class="opt"><input type="checkbox" value="accounting"> برنامج محاسبة</label>
+          <label class="opt"><input type="checkbox" value="inventory"> نظام مخزون</label>
+          <label class="opt"><input type="checkbox" value="pos"> نقاط بيع (POS)</label>
+          <label class="opt"><input type="checkbox" value="none"> لا شيء</label>
+        </div>
+      </fieldset>
+
+      <div class="field">
+        <label for="sv-challenge">أكبر تحدٍّ إداري تواجهه الآن</label>
+        <textarea id="sv-challenge" maxlength="600" placeholder="مثال: مطابقة المخزون مع المحاسبة، أو تأخر تقارير الفروع…"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="sv-email">بريدك (اختياري)</label>
+        <input class="input" id="sv-email" type="email" dir="ltr" maxlength="200" placeholder="owner@company.com">
+        <span class="hint">ضع بريد التسجيل نفسه لنربط الاستبيان بطلبك.</span>
+      </div>
+
+      <button class="btn" id="sv-btn" type="submit">إرسال الاستبيان</button>
+      <a class="btn secondary" href="index.html" style="margin-inline-start:8px">تخطٍّ</a>
+    </form>
+
+    <section id="survey-success" class="card hidden" style="margin-top:16px">
+      <h2 style="font-size:1.3rem">شكراً لك</h2>
+      <p class="muted">وصلت إجاباتك. إن لم تكن سجّلت شركتك بعد، يمكنك ذلك الآن.</p>
+      <div class="hero-actions">
+        <a class="btn" href="register.html">تسجيل شركة</a>
+        <a class="btn secondary" href="index.html">الرئيسية</a>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <span class="footer-note">© الشاملة برو — الاستبيان</span>
+    <nav class="footer-links" aria-label="روابط التذييل">
+      <a href="index.html">الرئيسية</a>
+      <a href="register.html">تسجيل شركة</a>
+      <a href="admin.html">إدارة المنصة</a>
+    </nav>
+  </div>
+</footer>
+
+<div class="toast-host" id="toast-host" aria-live="polite"></div>
+
+<script src="js/config.js"></script>
+<script src="js/sb.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/survey.js"></script>
+</body>
+</html>

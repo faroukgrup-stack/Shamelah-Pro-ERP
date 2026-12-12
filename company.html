@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شاشة الشركة — الشاملة برو</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#b8860b">
+<meta name="description" content="شاشة الشركة الأولى في الشاملة برو: بيانات الشركة والفروع والمخازن والفترة المالية، تُقرأ عبر Supabase Edge Function.">
+<link rel="icon" href="assets/logo-mark.png" type="image/png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" href="index.html" aria-label="الشاملة برو">
+      <img src="assets/logo-mark.png" alt="" class="brand-mark">
+      <span class="brand-name">الشاملة برو</span>
+    </a>
+    <nav class="nav-links" aria-label="التنقل">
+      <a href="portal.html">بوابة المشترك</a>
+      <a href="index.html">الرئيسية</a>
+      <button class="btn secondary small hidden" id="screen-logout" type="button">خروج</button>
+    </nav>
+  </div>
+</header>
+
+<main class="section tight">
+  <div class="container">
+
+    <section id="screen-loading" class="card elevated screen-loading hidden" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <p class="muted" style="margin:0">جارٍ تحميل بيانات الشركة…</p>
+    </section>
+
+    <section id="screen-prompt" class="card elevated narrow hidden">
+      <span class="eyebrow">شاشة الشركة</span>
+      <h1 style="font-size:1.35rem">يلزم تسجيل الدخول</h1>
+      <p class="muted">هذه الشاشة تقرأ بيانات شركتك من قاعدة Supabase، وتحتاج جلسة مشترك نشطة.</p>
+      <div class="account-actions">
+        <a class="btn" href="index.html#login">دخول المشتركين</a>
+        <a class="btn ghost" href="portal.html">بوابة المشترك</a>
+      </div>
+    </section>
+
+    <section id="screen-error" class="card elevated narrow hidden">
+      <span class="eyebrow">شاشة الشركة</span>
+      <h1 style="font-size:1.35rem">تعذر عرض البيانات</h1>
+      <div class="msg error" id="screen-error-msg" role="status" aria-live="polite"></div>
+      <p class="form-note hidden" id="screen-error-hint"></p>
+      <div class="account-actions">
+        <button class="btn" id="screen-retry" type="button">إعادة المحاولة</button>
+        <a class="btn secondary" href="portal.html">بوابة المشترك</a>
+      </div>
+    </section>
+
+    <section id="screen-main" class="hidden">
+
+      <div class="screen-head">
+        <div>
+          <span class="eyebrow">شاشة الشركة — المرحلة الأولى</span>
+          <h1 id="c-name">—</h1>
+          <p class="muted small" id="c-sub">—</p>
+        </div>
+        <div class="screen-actions">
+          <span id="c-badges"></span>
+          <button class="btn secondary small" id="c-refresh" type="button">تحديث</button>
+          <a class="btn ghost small" href="portal.html">بوابة المشترك</a>
+        </div>
+      </div>
+
+      <div class="stat-grid" id="c-stats"></div>
+
+      <div class="split">
+        <section class="card elevated">
+          <h2 class="card-title">بيانات الشركة</h2>
+          <dl class="kv compact" id="c-info"></dl>
+        </section>
+
+        <section class="card elevated">
+          <h2 class="card-title">الفترة المالية الحالية</h2>
+          <dl class="kv compact" id="c-period"></dl>
+          <p class="muted small hidden" id="c-period-empty" style="margin:10px 0 0">لا توجد فترة مالية مفتوحة لهذه الشركة.</p>
+        </section>
+      </div>
+
+      <section class="card elevated">
+        <div class="card-title-row">
+          <h2 class="card-title">الفروع</h2>
+          <span class="muted small" id="c-branches-count">—</span>
+        </div>
+        <div class="table-wrap" id="c-branches-wrap">
+          <table class="data">
+            <thead>
+              <tr><th>الكود</th><th>الفرع</th><th>الحالة</th></tr>
+            </thead>
+            <tbody id="c-branches"></tbody>
+          </table>
+        </div>
+        <p class="empty hidden" id="c-branches-empty">لا توجد فروع مسجّلة بعد.</p>
+      </section>
+
+      <section class="card elevated" style="margin-top:16px">
+        <div class="card-title-row">
+          <h2 class="card-title">المخازن</h2>
+          <span class="muted small" id="c-warehouses-count">—</span>
+        </div>
+        <div class="table-wrap" id="c-warehouses-wrap">
+          <table class="data">
+            <thead>
+              <tr><th>الكود</th><th>المخزن</th><th>النوع</th><th>الفرع</th><th>الحالة</th></tr>
+            </thead>
+            <tbody id="c-warehouses"></tbody>
+          </table>
+        </div>
+        <p class="empty hidden" id="c-warehouses-empty">لا توجد مخازن مسجّلة بعد.</p>
+      </section>
+
+      <p class="screen-source muted small" id="c-source">—</p>
+
+    </section>
+
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <span class="footer-note">© الشاملة برو — شاشة الشركة</span>
+    <nav class="footer-links" aria-label="روابط التذييل">
+      <a href="portal.html">بوابة المشترك</a>
+      <a href="index.html">الرئيسية</a>
+    </nav>
+  </div>
+</footer>
+
+<div class="toast-host" id="toast-host" aria-live="polite"></div>
+
+<script src="js/config.js"></script>
+<script src="js/sb.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/company.js"></script>
+</body>
+</html>
