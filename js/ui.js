@@ -9,8 +9,14 @@
 
   function text(el, value) { if (el) el.textContent = value == null ? "" : String(value); }
 
+  function byId(elOrId) {
+    if (typeof elOrId !== "string") return elOrId;
+    var id = elOrId.charAt(0) === "#" ? elOrId.slice(1) : elOrId;
+    return document.getElementById(id) || $(elOrId);
+  }
+
   function setMsg(elOrId, message, kind) {
-    var el = typeof elOrId === "string" ? $("#" + elOrId) : elOrId;
+    var el = byId(elOrId);
     if (!el) return;
     el.className = "msg" + (kind ? " " + kind : "");
     el.textContent = message || "";
